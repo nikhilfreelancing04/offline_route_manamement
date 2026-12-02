@@ -1,8 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/error_handling/config_issue.dart';
 import '../../../core/utils/formatters.dart';
+import '../../route_map/presentation/map_providers.dart';
+import '../../route_map/presentation/route_map_view.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/domain/route_stop.dart';
 import '../../route_stops/presentation/route_providers.dart';
@@ -52,7 +55,7 @@ class _RouteDetailsBody extends StatelessWidget {
           style: theme.textTheme.bodySmall,
         ),
         const SizedBox(height: 16),
-        _MapPreviewPlaceholder(hasGeometry: bundle.hasGeometry),
+        _MapPreview(bundle: bundle),
         const SizedBox(height: 20),
         Text('Stops', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
@@ -81,25 +84,57 @@ class _RouteDetailsBody extends StatelessWidget {
   }
 }
 
-class _MapPreviewPlaceholder extends StatelessWidget {
-  const _MapPreviewPlaceholder({required this.hasGeometry});
-  final bool hasGeometry;
+/// Map preview. Tapping opens the full-screen interactive map.
+class _MapPreview extends ConsumerWidget {
+  const _MapPreview({required this.bundle});
+  final RouteBundle bundle;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    return Container(
-      height: 160,
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.all(16),
-      child: Text(
-        hasGeometry ? 'Map preview is added with the map SDK in Phase 3.' : 'Route geometry not supplied yet.\nMap preview is added in Phase 3.',
-        textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium,
+    final showMap = ref.watch(mapRenderingEnabledProvider);
+    final caption = bundle.hasGeometry
+        ? 'Tap to open the full map'
+        : 'Route line not supplied yet. Tap to open the map.';
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        height: 220,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: showMap
+                  ? IgnorePointer(
+                      child: RouteMapView(bundle: bundle, interactive: false),
+                    )
+                  : ColoredBox(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                    ),
+            ),
+            Positioned(
+              left: 8,
+              bottom: 8,
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  child: Text(caption, style: theme.textTheme.bodySmall),
+                ),
+              ),
+            ),
+            Positioned.fill(
+              child: Material(
+                type: MaterialType.transparency,
+                child: InkWell(
+                  onTap: () =>
+                      context.push('/route/${bundle.definition.routeId}/map'),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

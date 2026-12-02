@@ -12,8 +12,8 @@ thread.
 | Phase | Scope | State |
 | --- | --- | --- |
 | 1 | Architecture and feasibility | Done |
-| 2 | Project setup, local route configuration, Drift schema, dashboard and route details | This branch |
-| 3 | MapLibre integration | Next |
+| 2 | Project setup, local route configuration, Drift schema, dashboard and route details | Done |
+| 3 | MapLibre map: route line, endpoints, stops, full-screen map | Done |
 | 4–10 | Offline maps, GPS, alerts, journeys, background service, device testing, release | Planned |
 
 Navigation is **route following** on the company-supplied geometry (no
