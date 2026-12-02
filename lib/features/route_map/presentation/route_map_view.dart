@@ -480,7 +480,7 @@ class _RouteMapViewState extends State<RouteMapView> {
         ),
       ),
       left: p,
-      top: p,
+      top: p + widget.fitTopInset,
       right: p,
       bottom: p,
     );
