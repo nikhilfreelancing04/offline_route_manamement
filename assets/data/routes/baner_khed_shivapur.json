@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "route_id": "baner_khed_shivapur",
+  "route_version": "0.1.0",
+  "name": "Baner to Khed Shivapur",
+  "description": "Baner → Katraj–Dehu Road Bypass / Satara Link Road corridor → Khed Shivapur",
+  "origin": {
+    "name": "Baner, Pune, Maharashtra, India",
+    "latitude": null,
+    "longitude": null
+  },
+  "destination": {
+    "name": "Khed Shivapur, Pune, Maharashtra, India",
+    "latitude": null,
+    "longitude": null
+  },
+  "geometry": {
+    "source_file": "routes/baner_khed_shivapur.geojson",
+    "source_format": "geojson",
+    "coordinate_order": "lon_lat",
+    "sha256": null
+  },
+  "distance_meters": null,
+  "distance_source": "computed_from_geometry",
+  "stops_file": "stops/baner_khed_shivapur_stops.json",
+  "map_package_file": "map_packages/baner_khed_shivapur_map.json",
+  "corridor_width_meters": 60,
+  "off_route_threshold_meters": 75,
+  "approved": false,
+  "approved_by": null,
+  "approved_at": null
+}

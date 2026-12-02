@@ -1,1 +1,102 @@
-# offline_route_manamement
+# Driver Navigation App (V1)
+
+Offline-first Flutter Android app that guides drivers along a predefined route
+and raises local notifications about 1 km before each predefined stop. No
+backend, no login, no Firebase.
+
+Architecture and feasibility: see the Phase 1 document shared in the project
+thread.
+
+## Status
+
+| Phase | Scope | State |
+| --- | --- | --- |
+| 1 | Architecture and feasibility | Done |
+| 2 | Project setup, local route configuration, Drift schema, dashboard and route details | This branch |
+| 3 | MapLibre integration | Next |
+| 4–10 | Offline maps, GPS, alerts, journeys, background service, device testing, release | Planned |
+
+Navigation is **route following** on the company-supplied geometry (no
+turn-by-turn voice). Map stack: MapLibre + OpenFreeMap, no paid services.
+
+## Requirements
+
+- Flutter 3.50+ (Dart 3.14+)
+- Android SDK for device builds
+
+## Commands
+
+```sh
+flutter pub get
+dart run build_runner build        # regenerate Drift code after schema changes
+flutter analyze
+flutter test
+dart run tool/validate_route_data.dart            # check assets/data without building the app
+dart run tool/route_geometry_to_geojson.dart route.gpx assets/data/routes/baner_khed_shivapur.geojson
+flutter run                                        # on a connected Android device
+```
+
+## Route and stop data
+
+All route data is static JSON under `assets/data/`, editable without code
+changes:
+
+```
+assets/data/
+  routes/index.json                      list of route files
+  routes/baner_khed_shivapur.json        route definition and metadata
+  routes/baner_khed_shivapur.geojson     approved route geometry (NOT YET SUPPLIED)
+  stops/baner_khed_shivapur_stops.json   candidate stops
+```
+
+No coordinates in this repository are invented. Every stop currently has
+`null` coordinates and `"verification_status": "unverified"`, and the route
+has `"approved": false`. The app keeps **Start journey** locked until:
+
+1. the geometry file exists and parses as one GeoJSON LineString,
+2. the route is marked `"approved": true`,
+3. every mandatory stop is verified, located, and within the route corridor,
+4. at least one verified stop can raise an alert.
+
+### Supplying the route geometry
+
+Convert whatever you have (GPX, GeoJSON, or an encoded polyline) to the
+GeoJSON the app reads:
+
+```sh
+dart run tool/route_geometry_to_geojson.dart path/to/route.gpx \
+  assets/data/routes/baner_khed_shivapur.geojson
+```
+
+Review the line on a map, then set `"approved": true`, `"approved_by"` and
+`"approved_at"` in `routes/baner_khed_shivapur.json`.
+
+### Verifying a stop
+
+For each stop set `latitude`/`longitude`, preferably the vehicle entrance in
+`access_point` with `side_of_road` (`left`/`right` relative to travel
+direction), `sequence`, `address`, then `"verification_status": "verified"`
+with `verified_by`/`verified_at`. Run `dart run tool/validate_route_data.dart`
+to see each stop's distance along the route and distance from the route line.
+
+Radius limits: notification 200–5,000 m (default 1,000), arrival 20–500 m
+(default 100), and arrival must be smaller than notification.
+
+## Project layout
+
+```
+lib/
+  core/        database (Drift), navigation_engine (geometry, chainage),
+               error_handling, router, theme, utils
+  features/    dashboard, route_details, route_stops (+ later phases:
+               offline_maps, navigation, location_tracking, proximity_alerts,
+               journey_management, settings)
+test/          unit, database and widget tests (synthetic geometry only)
+tool/          data validator and geometry converter
+```
+
+## Local database (schema v1)
+
+`journeys`, `journey_stops`, `notification_events` (unique per journey, stop
+and type: the duplicate-alert guard), `stop_events`, `position_log`,
+`offline_regions`. At most one journey can be ACTIVE or PAUSED.

@@ -1,0 +1,280 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/utils/formatters.dart';
+import '../../route_stops/domain/journey_readiness.dart';
+import '../../route_stops/domain/route_bundle.dart';
+import '../../route_stops/presentation/route_providers.dart';
+import '../../route_stops/presentation/widgets/route_load_error_view.dart';
+
+class DashboardScreen extends ConsumerWidget {
+  const DashboardScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final route = ref.watch(primaryRouteProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Driver Navigation')),
+      body: SafeArea(
+        child: route.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (e, _) => RouteLoadErrorView(error: e),
+          data: (bundle) => bundle == null
+              ? const RouteLoadErrorView(error: 'No routes configured')
+              : _DashboardBody(bundle: bundle),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashboardBody extends ConsumerWidget {
+  const _DashboardBody({required this.bundle});
+  final RouteBundle bundle;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final readiness = ref.watch(journeyReadinessProvider(bundle));
+    final theme = Theme.of(context);
+    final def = bundle.definition;
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+      children: [
+        Card(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => context.push('/route/${def.routeId}'),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Predefined route',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(def.name, style: theme.textTheme.headlineSmall),
+                  const SizedBox(height: 16),
+                  _Endpoint(
+                    icon: Icons.trip_origin,
+                    label: 'Start',
+                    value: def.origin.name,
+                  ),
+                  const SizedBox(height: 8),
+                  _Endpoint(
+                    icon: Icons.place,
+                    label: 'Destination',
+                    value: def.destination.name,
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _Metric(
+                          label: 'Distance',
+                          value: Formatters.distance(bundle.distanceMeters),
+                        ),
+                      ),
+                      Expanded(
+                        child: _Metric(
+                          label: 'Stops',
+                          value: '${bundle.stops.length}',
+                          caption: '${bundle.verifiedStopCount} verified',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Row(
+          children: [
+            Expanded(
+              child: _StatusTile(
+                icon: Icons.map_outlined,
+                label: 'Offline map',
+                value: 'Not downloaded',
+              ),
+            ),
+            SizedBox(width: 12),
+            Expanded(
+              child: _StatusTile(
+                icon: Icons.gps_not_fixed,
+                label: 'GPS',
+                value: 'Not checked',
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _ReadinessCard(readiness: readiness),
+        const SizedBox(height: 20),
+        FilledButton.icon(
+          // Navigation is implemented in Phase 5; until then the button only
+          // reflects readiness and never pretends to navigate.
+          onPressed: readiness.canStartJourney
+              ? () => ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Navigation is not built yet (Phase 5).'),
+                  ),
+                )
+              : null,
+          icon: const Icon(Icons.navigation),
+          label: const Text('Start journey'),
+        ),
+        if (!readiness.canStartJourney)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              'Journey is locked until every check above passes.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+          ),
+          onPressed: () => context.push('/route/${def.routeId}'),
+          child: const Text('Route details'),
+        ),
+      ],
+    );
+  }
+}
+
+class _Endpoint extends StatelessWidget {
+  const _Endpoint({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: theme.colorScheme.primary),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: theme.textTheme.labelMedium),
+              Text(value, style: theme.textTheme.bodyLarge),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Metric extends StatelessWidget {
+  const _Metric({required this.label, required this.value, this.caption});
+  final String label;
+  final String value;
+  final String? caption;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.labelMedium),
+        Text(value, style: theme.textTheme.headlineMedium),
+        if (caption != null) Text(caption!, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class _StatusTile extends StatelessWidget {
+  const _StatusTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+  final IconData icon;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: theme.textTheme.labelMedium),
+                  Text(value, style: theme.textTheme.titleSmall),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadinessCard extends StatelessWidget {
+  const _ReadinessCard({required this.readiness});
+  final JourneyReadiness readiness;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+              child: Text(
+                'Journey readiness',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            for (final item in readiness.items)
+              ListTile(
+                dense: true,
+                leading: Icon(
+                  item.passed ? Icons.check_circle : Icons.error_outline,
+                  color: item.passed
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.error,
+                ),
+                title: Text(item.check.label),
+                subtitle: item.detail == null ? null : Text(item.detail!),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
