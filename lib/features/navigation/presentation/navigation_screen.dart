@@ -52,9 +52,66 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
     });
   }
 
+  String _name(String stopId) =>
+      widget.bundle.stops.firstWhere((s) => s.id == stopId).name;
+
+  Future<void> _confirmEnd(
+    BuildContext context,
+    NavigationController controller,
+    NavigationViewState state,
+  ) async {
+    final atDestination = state.snapshot.progress?.atDestination ?? false;
+    if (state.journeyId == null) {
+      await controller.stop();
+      if (context.mounted) context.pop();
+      return;
+    }
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(atDestination ? 'Finish journey?' : 'End journey?'),
+        content: Text(
+          atDestination
+              ? 'Stops not completed are marked cancelled.'
+              : 'You have not reached the destination. Pause keeps the '
+                    'journey so you can continue later; End cancels it.',
+        ),
+        actions: [
+          if (!atDestination)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('pause'),
+              child: const Text('Pause'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop('end'),
+            child: Text(atDestination ? 'Finish' : 'End journey'),
+          ),
+        ],
+      ),
+    );
+    if (choice == null) return;
+    if (choice == 'pause') {
+      await controller.stop();
+    } else {
+      await controller.end(completed: atDestination);
+    }
+    if (context.mounted) context.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = navigationControllerProvider(widget.bundle);
+    ref.listen(provider.select((s) => s.alert), (previous, alert) {
+      if (alert == null || alert.serial == previous?.serial) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text('${alert.title}\n${alert.body}'),
+            duration: const Duration(seconds: 8),
+          ),
+        );
+    });
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final snap = state.snapshot;
@@ -69,10 +126,7 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
         title: Text(widget.bundle.definition.name),
         actions: [
           TextButton(
-            onPressed: () async {
-              await controller.stop();
-              if (context.mounted) context.pop();
-            },
+            onPressed: () => _confirmEnd(context, controller, state),
             child: const Text('End'),
           ),
         ],
@@ -86,6 +140,29 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
           : Column(
               children: [
                 _Banner(state: state),
+                if (state.notificationsAllowed == false)
+                  const _InfoStrip(
+                    'Notifications are blocked: stop alerts show only in '
+                    'the app. Allow notifications in Android settings.',
+                  ),
+                if (state.passedMandatoryStopId case final id?)
+                  _StopActionCard(
+                    title: 'Mandatory stop passed: ${_name(id)}',
+                    action: 'Skip stop',
+                    onAction: () =>
+                        controller.skipStop(id, reason: 'passed_mandatory'),
+                    secondary: 'Not now',
+                    onSecondary: controller.dismissPassedMandatory,
+                  )
+                else if (state.arrivedStopId case final id?)
+                  _StopActionCard(
+                    title: 'At ${_name(id)}',
+                    action: 'Complete stop',
+                    onAction: () => controller.completeStop(id),
+                    secondary: 'Skip',
+                    onSecondary: () =>
+                        controller.skipStop(id, reason: 'driver_skipped'),
+                  ),
                 Expanded(
                   child: renderMap
                       ? RouteMapView(
@@ -115,7 +192,8 @@ class _Banner extends StatelessWidget {
     final theme = Theme.of(context);
     final snap = state.snapshot;
     final progress = snap.progress;
-    final next = snap.nextStop;
+    final open = state.openUpcoming;
+    final next = open.isEmpty ? null : open.first;
 
     final (
       Color bg,
@@ -254,6 +332,54 @@ class _Figure extends StatelessWidget {
           Text(value, style: theme.textTheme.titleLarge),
           Text(label, style: theme.textTheme.labelSmall),
         ],
+      ),
+    );
+  }
+}
+
+class _InfoStrip extends StatelessWidget {
+  const _InfoStrip(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.amber.shade100,
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+    ),
+  );
+}
+
+class _StopActionCard extends StatelessWidget {
+  const _StopActionCard({
+    required this.title,
+    required this.action,
+    required this.onAction,
+    required this.secondary,
+    required this.onSecondary,
+  });
+
+  final String title;
+  final String action;
+  final VoidCallback onAction;
+  final String secondary;
+  final VoidCallback onSecondary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Row(
+          children: [
+            Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
+            TextButton(onPressed: onSecondary, child: Text(secondary)),
+            FilledButton(onPressed: onAction, child: Text(action)),
+          ],
+        ),
       ),
     );
   }

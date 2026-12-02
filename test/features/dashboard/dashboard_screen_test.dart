@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:driver_navigation_app/app.dart';
+import 'package:driver_navigation_app/features/journeys/presentation/journey_providers.dart';
 import 'package:driver_navigation_app/features/offline_maps/presentation/offline_map_providers.dart';
 import 'package:driver_navigation_app/features/route_map/presentation/map_providers.dart';
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
@@ -10,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_offline_tile_store.dart';
+import '../../support/fake_stop_notifier.dart';
 
 /// Serves the real bundled JSON from memory (file IO is not allowed inside
 /// widget tests' fake async zone).
@@ -43,6 +45,7 @@ void main() {
           mapRenderingEnabledProvider.overrideWithValue(false),
           offlineTileStoreProvider.overrideWithValue(FakeOfflineTileStore()),
           deviceStorageProvider.overrideWithValue(FakeDeviceStorage()),
+          stopNotifierProvider.overrideWithValue(FakeStopNotifier()),
         ],
         child: const DriverNavigationApp(),
       ),

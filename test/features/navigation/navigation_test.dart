@@ -4,16 +4,21 @@ import 'package:driver_navigation_app/core/gps/location_filter.dart';
 import 'package:driver_navigation_app/core/gps/location_fix.dart';
 import 'package:driver_navigation_app/core/navigation_engine/geo_point.dart';
 import 'package:driver_navigation_app/core/navigation_engine/route_geometry_codec.dart';
+import 'package:driver_navigation_app/core/database/app_database.dart';
+import 'package:driver_navigation_app/features/journeys/data/journey_repository.dart';
+import 'package:driver_navigation_app/features/journeys/presentation/journey_providers.dart';
 import 'package:driver_navigation_app/features/navigation/domain/navigation_tracker.dart';
 import 'package:driver_navigation_app/features/navigation/presentation/navigation_providers.dart';
 import 'package:driver_navigation_app/features/navigation/presentation/navigation_screen.dart';
 import 'package:driver_navigation_app/features/route_map/presentation/map_providers.dart';
 import 'package:driver_navigation_app/features/route_stops/presentation/route_providers.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../support/fake_location_source.dart';
+import '../../support/fake_stop_notifier.dart';
 import '../../support/synthetic_geometry.dart';
 import '../route_stops/route_repository_test.dart'
     show MemorySource, load, routeJson, stopJson;
@@ -117,6 +122,14 @@ void main() {
       'routes/synthetic.geojson': RouteGeometryCodec.toGeoJson(straightNorth()),
     };
 
+    late AppDatabase db;
+    late FakeStopNotifier notifier;
+    setUp(() {
+      db = AppDatabase(NativeDatabase.memory());
+      notifier = FakeStopNotifier();
+    });
+    tearDown(() => db.close());
+
     Future<FakeLocationSource> pump(
       WidgetTester tester, {
       LocationAccess access = LocationAccess.granted,
@@ -130,12 +143,15 @@ void main() {
             mapRenderingEnabledProvider.overrideWithValue(false),
             locationSourceProvider.overrideWithValue(source),
             clockProvider.overrideWithValue(clock ?? () => at(0)),
+            journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
+            stopNotifierProvider.overrideWithValue(notifier),
           ],
           child: const MaterialApp(
             home: NavigationScreen(routeId: 'synthetic'),
           ),
         ),
       );
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pumpAndSettle();
       return source;
     }
@@ -166,6 +182,52 @@ void main() {
       expect(find.text('Off route'), findsOneWidget);
 
       // Close the screen so the 5 s timer is cancelled.
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('raises one stop alert at 1 km and records it', (tester) async {
+      var now = at(0);
+      final source = await pump(tester, clock: () => now);
+      Future<void> drive(double north, int second) async {
+        now = at(second);
+        await tester.runAsync(() async {
+          source.emit(fixAt(offset(north, 0), second));
+          // Let the database transaction finish.
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+        });
+        await tester.pump();
+      }
+
+      var s = 0;
+      for (var n = 1500.0; n <= 2400; n += 25) {
+        await drive(n, s++);
+      }
+      expect(notifier.stopAlerts, hasLength(1));
+      final alert = notifier.stopAlerts.single;
+      expect(alert.title, 'Upcoming Route Stop');
+      expect(alert.body, startsWith('Stop near is 975 m ahead'));
+      expect(alert.payload, contains('"stop_id":"near"'));
+      expect(find.textContaining('Upcoming Route Stop'), findsOneWidget);
+
+      final events = await tester.runAsync(
+        () => db.select(db.notificationEvents).get(),
+      );
+      expect(events, hasLength(1));
+
+      // Arrive at the stop and complete it.
+      for (var n = 2425.0; n <= 3000; n += 25) {
+        await drive(n, s++);
+      }
+      expect(notifier.stopAlerts.last.title, 'Arrived: Stop near');
+      expect(find.text('At Stop near'), findsOneWidget);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Complete stop'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pump();
+      expect(find.text('At Stop near'), findsNothing);
+      expect(find.text('Next stop: Stop far'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox());
     });
 
