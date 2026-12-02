@@ -1,11 +1,14 @@
 import 'dart:io';
 
 import 'package:driver_navigation_app/app.dart';
+import 'package:driver_navigation_app/core/database/app_database.dart';
+import 'package:driver_navigation_app/features/journeys/data/journey_repository.dart';
 import 'package:driver_navigation_app/features/journeys/presentation/journey_providers.dart';
 import 'package:driver_navigation_app/features/offline_maps/presentation/offline_map_providers.dart';
 import 'package:driver_navigation_app/features/route_map/presentation/map_providers.dart';
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
 import 'package:driver_navigation_app/features/route_stops/presentation/route_providers.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -36,6 +39,8 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -46,13 +51,23 @@ void main() {
           offlineTileStoreProvider.overrideWithValue(FakeOfflineTileStore()),
           deviceStorageProvider.overrideWithValue(FakeDeviceStorage()),
           stopNotifierProvider.overrideWithValue(FakeStopNotifier()),
+          journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
         ],
         child: const DriverNavigationApp(),
       ),
     );
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
     await tester.pumpAndSettle();
 
     expect(find.text('Baner to Khed Shivapur'), findsOneWidget);
+    expect(find.text('Journey in progress'), findsNothing);
+
+    await tester.tap(find.text('Journey history'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('No journeys yet'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
     expect(find.text('Baner, Pune, Maharashtra, India'), findsOneWidget);
     expect(find.text('0 verified'), findsOneWidget);
 

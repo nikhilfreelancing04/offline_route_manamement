@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../journeys/presentation/journey_providers.dart';
 import '../../offline_maps/presentation/offline_map_providers.dart';
 import '../../offline_maps/presentation/offline_map_screen.dart';
 import '../../route_stops/domain/journey_readiness.dart';
@@ -125,6 +126,27 @@ class _DashboardBody extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
+        if (ref.watch(openJourneyProvider) case AsyncData(value: final open?)
+            when open.routeId == def.routeId) ...[
+          Card(
+            color: theme.colorScheme.primaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.navigation),
+              title: const Text('Journey in progress'),
+              subtitle: Text(
+                'Started ${Formatters.dateTime(open.startedAt)} · '
+                '${Formatters.distance(open.distanceTravelledM)} driven',
+              ),
+              trailing: FilledButton(
+                onPressed: readiness.canStartJourney
+                    ? () => context.push('/route/${def.routeId}/navigate')
+                    : null,
+                child: const Text('Resume'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         _ReadinessCard(readiness: readiness),
         const SizedBox(height: 20),
         FilledButton.icon(
@@ -150,6 +172,12 @@ class _DashboardBody extends ConsumerWidget {
           ),
           onPressed: () => context.push('/route/${def.routeId}'),
           child: const Text('Route details'),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => context.push('/journeys'),
+          icon: const Icon(Icons.history),
+          label: const Text('Journey history'),
         ),
       ],
     );

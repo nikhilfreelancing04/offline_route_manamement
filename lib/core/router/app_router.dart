@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/journeys/presentation/journey_history_screen.dart';
 import '../../features/navigation/presentation/gps_check_screen.dart';
 import '../../features/navigation/presentation/navigation_screen.dart';
 import '../../features/offline_maps/presentation/offline_map_screen.dart';
@@ -24,6 +25,15 @@ GoRouter buildAppRouter() => GoRouter(
     GoRoute(
       path: '/gps-check',
       builder: (context, state) => const GpsCheckScreen(),
+    ),
+    GoRoute(
+      path: '/journeys',
+      builder: (context, state) => const JourneyHistoryScreen(),
+    ),
+    GoRoute(
+      path: '/journeys/:journeyId',
+      builder: (context, state) =>
+          JourneyDetailScreen(journeyId: state.pathParameters['journeyId']!),
     ),
     GoRoute(
       path: '/route/:routeId/navigate',

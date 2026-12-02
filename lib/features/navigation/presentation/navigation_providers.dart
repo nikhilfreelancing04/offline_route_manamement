@@ -129,6 +129,7 @@ class NavigationController extends Notifier<NavigationViewState> {
   double _travelled = 0;
   GeoPoint? _lastPoint;
   DateTime? _lastSavedAt;
+  DateTime? _lastLoggedAt;
   bool _wasOffRoute = false;
   GpsState _lastGps = GpsState.searching;
 
@@ -256,6 +257,24 @@ class NavigationController extends Notifier<NavigationViewState> {
           journeyId,
           chainageMeters: progress.chainageMeters,
           distanceTravelledMeters: _travelled,
+        ),
+      );
+    }
+
+    if (_lastLoggedAt == null ||
+        now.difference(_lastLoggedAt!) >= const Duration(seconds: 5)) {
+      _lastLoggedAt = now;
+      _enqueue(
+        () => _journeys.logPosition(
+          journeyId,
+          latitude: fix.point.latitude,
+          longitude: fix.point.longitude,
+          accuracyMeters: fix.accuracyMeters,
+          speedMps: fix.speedMps,
+          bearingDegrees: fix.headingDegrees,
+          chainageMeters: progress.chainageMeters,
+          crossTrackMeters: progress.crossTrackMeters,
+          recordedAt: fix.time,
         ),
       );
     }
@@ -398,6 +417,7 @@ class NavigationController extends Notifier<NavigationViewState> {
     if (id != null) {
       await _journeys.endJourney(id, completed: completed, now: _now());
     }
+    _refreshJourneyLists();
     if (ref.mounted) state = state.copyWith(active: false);
   }
 
@@ -405,6 +425,7 @@ class NavigationController extends Notifier<NavigationViewState> {
   Future<void> stop() async {
     _stopTracking();
     await _queue;
+    _refreshJourneyLists();
     if (ref.mounted) state = state.copyWith(active: false);
   }
 
@@ -414,6 +435,12 @@ class NavigationController extends Notifier<NavigationViewState> {
     } else {
       await _source.openAppSettings();
     }
+  }
+
+  void _refreshJourneyLists() {
+    if (!ref.mounted) return;
+    ref.invalidate(openJourneyProvider);
+    ref.invalidate(journeyHistoryProvider);
   }
 
   void _stopTracking() {

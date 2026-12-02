@@ -84,6 +84,87 @@ class JourneyRepository {
     });
   }
 
+  /// The journey that is still open (active or paused), if any.
+  Future<JourneyRow?> openJourney() => db.openJourney();
+
+  /// Ended and open journeys, newest first.
+  Future<List<JourneySummary>> history({int limit = 50}) async {
+    final rows =
+        await (db.select(db.journeys)
+              ..orderBy([(j) => OrderingTerm.desc(j.startedAt)])
+              ..limit(limit))
+            .get();
+    final out = <JourneySummary>[];
+    for (final j in rows) {
+      final stopRows = await stops(j.id);
+      int count(String state) => stopRows.where((s) => s.state == state).length;
+      out.add(
+        JourneySummary(
+          journey: j,
+          totalStops: stopRows.length,
+          completedStops: count(StopState.completed),
+          skippedStops: count(StopState.skipped),
+        ),
+      );
+    }
+    return out;
+  }
+
+  Future<List<StopEventRow>> stopEvents(String journeyId) =>
+      (db.select(db.stopEvents)
+            ..where((e) => e.journeyId.equals(journeyId))
+            ..orderBy([(e) => OrderingTerm.asc(e.id)]))
+          .get();
+
+  Future<List<NotificationEventRow>> notifications(String journeyId) =>
+      (db.select(db.notificationEvents)
+            ..where((e) => e.journeyId.equals(journeyId))
+            ..orderBy([(e) => OrderingTerm.asc(e.createdAt)]))
+          .get();
+
+  /// Appends a position to the journey's breadcrumb log.
+  Future<void> logPosition(
+    String journeyId, {
+    required double latitude,
+    required double longitude,
+    required double accuracyMeters,
+    double? speedMps,
+    double? bearingDegrees,
+    double? chainageMeters,
+    double? crossTrackMeters,
+    required DateTime recordedAt,
+  }) => db
+      .into(db.positionLog)
+      .insert(
+        PositionLogCompanion.insert(
+          journeyId: journeyId,
+          latitude: latitude,
+          longitude: longitude,
+          accuracyM: accuracyMeters,
+          speedMps: Value(speedMps),
+          bearingDeg: Value(bearingDegrees),
+          chainageM: Value(chainageMeters),
+          crossTrackM: Value(crossTrackMeters),
+          recordedAt: recordedAt,
+          accepted: true,
+        ),
+      );
+
+  Future<int> positionCount(String journeyId) async {
+    final count = db.positionLog.id.count();
+    final q = db.selectOnly(db.positionLog)
+      ..addColumns([count])
+      ..where(db.positionLog.journeyId.equals(journeyId));
+    return (await q.getSingle()).read(count) ?? 0;
+  }
+
+  /// Deletes breadcrumbs older than [maxAge]; journeys and stop records are
+  /// kept.
+  Future<int> pruneOldPositions({
+    Duration maxAge = const Duration(days: 30),
+    DateTime? now,
+  }) => db.prunePositionLog(maxAge, now: now);
+
   Future<JourneyRow?> journey(String id) =>
       (db.select(db.journeys)..where((j) => j.id.equals(id))).getSingleOrNull();
 
@@ -268,4 +349,17 @@ class JourneyRepository {
         );
     return true;
   }
+}
+
+class JourneySummary {
+  const JourneySummary({
+    required this.journey,
+    required this.totalStops,
+    required this.completedStops,
+    required this.skippedStops,
+  });
+  final JourneyRow journey;
+  final int totalStops;
+  final int completedStops;
+  final int skippedStops;
 }

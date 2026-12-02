@@ -121,4 +121,41 @@ void main() {
     expect(again.lastChainageM, 1234);
     expect(again.distanceTravelledM, 1300);
   });
+
+  test('history lists journeys newest first with stop counts', () async {
+    final first = await repo.startOrResume(
+      bundle,
+      now: DateTime.utc(2026, 1, 1, 8),
+    );
+    await repo.skipStop(first.id, 'a', reason: 'closed');
+    await repo.endJourney(first.id, completed: true);
+    final second = await repo.startOrResume(
+      bundle,
+      now: DateTime.utc(2026, 1, 2, 8),
+    );
+
+    final h = await repo.history();
+    expect(h.map((s) => s.journey.id), [second.id, first.id]);
+    expect(h.last.totalStops, 2);
+    expect(h.last.skippedStops, 1);
+    expect(h.last.journey.status, JourneyStatus.completed);
+    expect((await repo.openJourney())!.id, second.id);
+  });
+
+  test('logs positions and prunes old ones', () async {
+    final j = await repo.startOrResume(bundle);
+    final now = DateTime.utc(2026, 3, 1);
+    for (final age in [40, 10, 1]) {
+      await repo.logPosition(
+        j.id,
+        latitude: synthLat,
+        longitude: synthLng,
+        accuracyMeters: 5,
+        recordedAt: now.subtract(Duration(days: age)),
+      );
+    }
+    expect(await repo.positionCount(j.id), 3);
+    expect(await repo.pruneOldPositions(now: now), 1);
+    expect(await repo.positionCount(j.id), 2);
+  });
 }

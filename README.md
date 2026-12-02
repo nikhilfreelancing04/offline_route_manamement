@@ -17,7 +17,8 @@ thread.
 | 4 | Offline map download along the route corridor (resume, cancel, delete, storage check) | Done |
 | 5 | GPS check, route following screen: position on the route, next stop and remaining distance by road, off-route and weak-GPS warnings | Done |
 | 6 | Stop alerts: 1 km approach and arrival by road distance, two-fix confirmation, auto-skip of passed optional stops, local notifications deduplicated in SQLite, complete/skip stop, end or pause journey | Done |
-| 7–10 | Journey history and restore, background service, device testing, release | Planned |
+| 7 | Journey records: resume an open journey, position log (pruned after 30 days), journey history with stop timeline and alert log | Done |
+| 8–10 | Background service, device testing, release | Planned |
 
 Navigation is **route following** on the company-supplied geometry (no
 turn-by-turn voice). Map stack: MapLibre + OpenFreeMap, no paid services.

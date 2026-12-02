@@ -23,6 +23,7 @@ class _DriverNavigationAppState extends ConsumerState<DriverNavigationApp> {
   void initState() {
     super.initState();
     _listenToNotificationTaps();
+    _pruneOldPositions();
   }
 
   /// A tapped stop alert opens that route's navigation screen, both while
@@ -35,6 +36,15 @@ class _DriverNavigationAppState extends ConsumerState<DriverNavigationApp> {
       if (payload != null) _open(payload);
     } on Exception {
       // Notifications unavailable; alerts still show inside the app.
+    }
+  }
+
+  /// Keeps the breadcrumb log to 30 days so storage does not grow forever.
+  Future<void> _pruneOldPositions() async {
+    try {
+      await ref.read(journeyRepositoryProvider).pruneOldPositions();
+    } on Exception {
+      // Retried on the next start.
     }
   }
 
