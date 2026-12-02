@@ -1,24 +1,25 @@
 {
   "schema_version": 1,
   "route_id": "baner_khed_shivapur",
-  "route_version": "0.1.0",
+  "route_version": "0.2.0-test",
   "name": "Baner to Khed Shivapur",
   "description": "Baner → Katraj–Dehu Road Bypass / Satara Link Road corridor → Khed Shivapur",
   "origin": {
     "name": "Baner, Pune, Maharashtra, India",
-    "latitude": null,
-    "longitude": null
+    "latitude": 18.5589937,
+    "longitude": 73.7845232
   },
   "destination": {
     "name": "Khed Shivapur, Pune, Maharashtra, India",
-    "latitude": null,
-    "longitude": null
+    "latitude": 18.3391133,
+    "longitude": 73.8392736
   },
   "geometry": {
     "source_file": "routes/baner_khed_shivapur.geojson",
     "source_format": "geojson",
     "coordinate_order": "lon_lat",
-    "sha256": null
+    "sha256": null,
+    "source_note": "TEST ROUTE from the OSRM demo server (router.project-osrm.org, driving, 2026-12-02): Baner (OSM node 6616602606) to Khed Shivapur (OSM node 3494918055) via the Katraj-Dehu Road bypass and the new Katraj tunnel. Not the company-approved route."
   },
   "distance_meters": null,
   "distance_source": "computed_from_geometry",
@@ -28,5 +29,10 @@
   "off_route_threshold_meters": 75,
   "approved": false,
   "approved_by": null,
-  "approved_at": null
+  "approved_at": null,
+  "stop_corridor_meters": 150,
+  "test_mode": true,
+  "test_mode_note": "OSRM route and OpenStreetMap stops, not company-approved",
+  "origin_source": "OpenStreetMap node 6616602606",
+  "destination_source": "OpenStreetMap node 3494918055"
 }

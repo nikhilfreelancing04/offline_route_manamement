@@ -35,7 +35,7 @@ Future<void> main(List<String> args) async {
       '  Geometry: ${bundle.hasGeometry ? '${(bundle.distanceMeters! / 1000).toStringAsFixed(2)} km' : 'not supplied'}',
     );
     stdout.writeln(
-      '  Stops: ${bundle.stops.length} (${bundle.verifiedStopCount} verified)',
+      '  Stops: ${bundle.stops.length} (${bundle.verifiedStopCount} usable for alerts)',
     );
     for (final s in bundle.stops) {
       final p = bundle.placements[s.id];

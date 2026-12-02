@@ -57,6 +57,16 @@ assets/data/
   map_packages/baner_khed_shivapur_map.json  offline map package
 ```
 
+**Test data (current state).** The route is in `test_mode`: its line comes
+from the OSRM demo router and five stops have coordinates from public data
+(OpenStreetMap, the IndianOil and HPCL pump locators), each with its source
+in `description` and `"verification_status": "map_sourced"`. Two of them are
+test-only fuel stations added so alerts can be tested early in the drive.
+Shivray Food Mall and Maharashtra Food Flavours were not found in public data
+and still have no coordinates. The app shows a red TEST DATA banner. Turn
+`test_mode` off and replace this data with the approved route and
+field-verified stops before release.
+
 No coordinates in this repository are invented. Every stop currently has
 `null` coordinates and `"verification_status": "unverified"`, and the route
 has `"approved": false`. The app keeps **Start journey** locked until:

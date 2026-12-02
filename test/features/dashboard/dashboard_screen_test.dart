@@ -74,48 +74,47 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Baner, Pune, Maharashtra, India'), findsOneWidget);
-    expect(find.text('0 verified'), findsOneWidget);
+    expect(find.textContaining('TEST DATA'), findsOneWidget);
 
+    // Test mode with map-sourced stops lets a test journey start.
     final start = tester.widget<FilledButton>(
       find.ancestor(
         of: find.text('Start journey'),
         matching: find.byWidgetPredicate((w) => w is FilledButton),
       ),
     );
-    expect(start.onPressed, isNull);
+    expect(start.onPressed, isNotNull);
 
-    // No route geometry yet, so the offline map cannot be planned.
-    expect(find.text('Not available yet'), findsOneWidget);
+    // With the route line, the offline map can be planned and downloaded.
+    expect(find.text('Not downloaded'), findsOneWidget);
     await tester.tap(find.text('Offline map'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Route geometry not supplied yet'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('tiles in'), findsOneWidget);
     final download = tester.widget<FilledButton>(
       find.ancestor(
         of: find.text('Download offline map'),
         matching: find.byWidgetPredicate((w) => w is FilledButton),
       ),
     );
-    expect(download.onPressed, isNull);
+    expect(download.onPressed, isNotNull);
     await tester.pageBack();
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Route details'));
     await tester.pumpAndSettle();
     expect(find.text('IndianOil – Ambegaon'), findsOneWidget);
-    expect(find.text('Unverified'), findsNWidgets(5));
+    expect(find.text('Map data'), findsNWidgets(5));
+    expect(find.text('Unverified'), findsNWidgets(2));
 
     await tester.tap(
-      find.textContaining('Tap to open the map'),
+      find.textContaining('Tap to open the full map'),
       warnIfMissed: false, // The tap lands on the card's InkWell.
     );
     await tester.pumpAndSettle();
     expect(find.text('Route map'), findsOneWidget);
-    expect(find.textContaining('Route line not supplied yet'), findsOneWidget);
+    expect(find.textContaining('Route line not supplied yet'), findsNothing);
     expect(
-      find.textContaining('5 stop(s) have no coordinates'),
+      find.textContaining('2 stop(s) have no coordinates'),
       findsOneWidget,
     );
   });

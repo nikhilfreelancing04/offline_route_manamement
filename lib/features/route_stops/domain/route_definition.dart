@@ -54,7 +54,8 @@ class RouteDefinition {
     required this.approvedAt,
     this.testMode = false,
     this.testModeNote,
-  });
+    double? stopCorridorMeters,
+  }) : stopCorridorMeters = stopCorridorMeters ?? corridorWidthMeters;
 
   final int schemaVersion;
   final String routeId;
@@ -72,6 +73,11 @@ class RouteDefinition {
   final String? mapPackageFile;
   final double corridorWidthMeters;
   final double offRouteThresholdMeters;
+
+  /// How far a stop may sit from the route line and still be on the route.
+  /// Wider than [corridorWidthMeters] because businesses are set back from
+  /// the carriageway centre line.
+  final double stopCorridorMeters;
   final bool approved;
   final String? approvedBy;
   final DateTime? approvedAt;
