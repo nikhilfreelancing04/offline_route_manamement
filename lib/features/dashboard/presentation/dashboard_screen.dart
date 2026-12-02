@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../offline_maps/presentation/offline_map_providers.dart';
+import '../../offline_maps/presentation/offline_map_screen.dart';
 import '../../route_stops/domain/journey_readiness.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/presentation/route_providers.dart';
@@ -95,17 +97,24 @@ class _DashboardBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Row(
+        Row(
           children: [
             Expanded(
               child: _StatusTile(
                 icon: Icons.map_outlined,
                 label: 'Offline map',
-                value: 'Not downloaded',
+                value: switch (ref.watch(
+                  offlineMapControllerProvider(def.routeId),
+                )) {
+                  AsyncData(:final value) => offlineMapStateLabel(value.state),
+                  AsyncError() => 'Unknown',
+                  _ => 'Checking…',
+                },
+                onTap: () => context.push('/route/${def.routeId}/offline-map'),
               ),
             ),
-            SizedBox(width: 12),
-            Expanded(
+            const SizedBox(width: 12),
+            const Expanded(
               child: _StatusTile(
                 icon: Icons.gps_not_fixed,
                 label: 'GPS',
@@ -209,31 +218,37 @@ class _StatusTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(icon, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: theme.textTheme.labelMedium),
-                  Text(value, style: theme.textTheme.titleSmall),
-                ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: theme.textTheme.labelMedium),
+                    Text(value, style: theme.textTheme.titleSmall),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

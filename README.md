@@ -14,7 +14,8 @@ thread.
 | 1 | Architecture and feasibility | Done |
 | 2 | Project setup, local route configuration, Drift schema, dashboard and route details | Done |
 | 3 | MapLibre map: route line, endpoints, stops, full-screen map | Done |
-| 4–10 | Offline maps, GPS, alerts, journeys, background service, device testing, release | Planned |
+| 4 | Offline map download along the route corridor (resume, cancel, delete, storage check) | Done |
+| 5–10 | GPS, alerts, journeys, background service, device testing, release | Planned |
 
 Navigation is **route following** on the company-supplied geometry (no
 turn-by-turn voice). Map stack: MapLibre + OpenFreeMap, no paid services.
@@ -49,6 +50,7 @@ assets/data/
   routes/baner_khed_shivapur.json        route definition and metadata
   routes/baner_khed_shivapur.geojson     approved route geometry (NOT YET SUPPLIED)
   stops/baner_khed_shivapur_stops.json   candidate stops
+  map_packages/baner_khed_shivapur_map.json  offline map package
 ```
 
 No coordinates in this repository are invented. Every stop currently has
@@ -59,6 +61,17 @@ has `"approved": false`. The app keeps **Start journey** locked until:
 2. the route is marked `"approved": true`,
 3. every mandatory stop is verified, located, and within the route corridor,
 4. at least one verified stop can raise an alert.
+
+### Offline map package
+
+`map_packages/*.json` says what to download for offline use: an overview of
+the whole route (zoom 6–10) and a corridor along it (zoom 11–14, the
+OpenFreeMap vector maximum; the map over-zooms above that). The app splits
+the corridor into areas of at most `max_tiles_per_region` tiles, downloads
+them one at a time with at most 4 parallel requests (OpenFreeMap's limit),
+and resumes after an interruption. Bump `package_version` after changing the
+package or style so phones download it again. Offline download needs the
+route geometry, because the corridor follows the line.
 
 ### Supplying the route geometry
 
