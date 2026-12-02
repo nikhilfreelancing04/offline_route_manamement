@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:driver_navigation_app/app.dart';
+import 'package:driver_navigation_app/features/route_map/presentation/map_providers.dart';
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
 import 'package:driver_navigation_app/features/route_stops/presentation/route_providers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,6 +37,7 @@ void main() {
           routeConfigSourceProvider.overrideWithValue(
             PreloadedSource('assets/data'),
           ),
+          mapRenderingEnabledProvider.overrideWithValue(false),
         ],
         child: const DriverNavigationApp(),
       ),
@@ -58,5 +60,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('IndianOil – Ambegaon'), findsOneWidget);
     expect(find.text('Unverified'), findsNWidgets(5));
+
+    await tester.tap(find.textContaining('Tap to open the map'));
+    await tester.pumpAndSettle();
+    expect(find.text('Route map'), findsOneWidget);
+    expect(find.textContaining('Route line not supplied yet'), findsOneWidget);
+    expect(
+      find.textContaining('5 stop(s) have no coordinates'),
+      findsOneWidget,
+    );
   });
 }

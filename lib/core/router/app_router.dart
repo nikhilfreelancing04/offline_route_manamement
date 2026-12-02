@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/route_details/presentation/route_details_screen.dart';
+import '../../features/route_map/presentation/route_map_screen.dart';
 
 GoRouter buildAppRouter() => GoRouter(
   initialLocation: '/',
@@ -11,6 +12,11 @@ GoRouter buildAppRouter() => GoRouter(
       path: '/route/:routeId',
       builder: (context, state) =>
           RouteDetailsScreen(routeId: state.pathParameters['routeId']!),
+    ),
+    GoRoute(
+      path: '/route/:routeId/map',
+      builder: (context, state) =>
+          RouteMapScreen(routeId: state.pathParameters['routeId']!),
     ),
   ],
 );
