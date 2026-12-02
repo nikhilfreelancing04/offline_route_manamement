@@ -10,16 +10,16 @@
     "longitude": 73.7845232
   },
   "destination": {
-    "name": "Khed Shivapur, Pune, Maharashtra, India",
-    "latitude": 18.3391133,
-    "longitude": 73.8392736
+    "name": "Khed Shivapur (Pune–Bengaluru highway, past Maharashtra Food Flavours)",
+    "latitude": 18.333296,
+    "longitude": 73.852807
   },
   "geometry": {
     "source_file": "routes/baner_khed_shivapur.geojson",
     "source_format": "geojson",
     "coordinate_order": "lon_lat",
     "sha256": null,
-    "source_note": "TEST ROUTE from the OSRM demo server (router.project-osrm.org, driving, 2026-12-02): Baner (OSM node 6616602606) to Khed Shivapur (OSM node 3494918055) via the Katraj-Dehu Road bypass and the new Katraj tunnel. Not the company-approved route."
+    "source_note": "TEST ROUTE from the OSRM demo server (router.project-osrm.org, driving, 2026-12-02): Baner (OSM node 6616602606) to Maharashtra Food Flavours (18.335150, 73.852540) via the Katraj-Dehu Road bypass, the new Katraj tunnel and the Pune-Bengaluru highway. Trimmed at its southernmost point (18.333296, 73.852807), dropping OSRM's U-turn to the northbound side. Not the company-approved route."
   },
   "distance_meters": null,
   "distance_source": "computed_from_geometry",
@@ -34,5 +34,5 @@
   "test_mode": true,
   "test_mode_note": "OSRM route and OpenStreetMap stops, not company-approved",
   "origin_source": "OpenStreetMap node 6616602606",
-  "destination_source": "OpenStreetMap node 3494918055"
+  "destination_source": "End of the OSRM route, trimmed at its southernmost point"
 }
