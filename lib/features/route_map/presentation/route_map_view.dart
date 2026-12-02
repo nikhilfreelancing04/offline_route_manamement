@@ -2,6 +2,7 @@ import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/map/map_config.dart';
+import '../../../core/navigation_engine/geo_point.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/domain/route_stop.dart';
 import '../domain/route_map_data.dart';
@@ -17,9 +18,17 @@ class RouteMapView extends StatefulWidget {
     this.interactive = true,
     this.fitPadding = 48,
     this.onMapReady,
+    this.driverPosition,
+    this.followDriver = false,
   });
 
   final RouteBundle bundle;
+
+  /// Driver puck position, or null to hide it.
+  final GeoPoint? driverPosition;
+
+  /// Keeps the camera centred on [driverPosition].
+  final bool followDriver;
 
   /// Preview maps disable gestures so they scroll with the page.
   final bool interactive;
@@ -37,6 +46,7 @@ class _RouteMapViewState extends State<RouteMapView> {
   static const _routeSource = 'route-line';
   static const _endpointSource = 'route-endpoints';
   static const _stopSource = 'route-stops';
+  static const _driverSource = 'driver';
 
   MapLibreMapController? _controller;
   late RouteMapData _data = RouteMapData.fromBundle(widget.bundle);
@@ -48,6 +58,40 @@ class _RouteMapViewState extends State<RouteMapView> {
     if (!identical(oldWidget.bundle, widget.bundle)) {
       _data = RouteMapData.fromBundle(widget.bundle);
       if (_styleReady) _refreshSources();
+    }
+    if (_styleReady && oldWidget.driverPosition != widget.driverPosition) {
+      _updateDriver();
+    }
+  }
+
+  Map<String, dynamic> get _driverGeoJson {
+    final p = widget.driverPosition;
+    return {
+      'type': 'FeatureCollection',
+      'features': [
+        if (p != null)
+          {
+            'type': 'Feature',
+            'properties': <String, dynamic>{},
+            'geometry': {
+              'type': 'Point',
+              'coordinates': [p.longitude, p.latitude],
+            },
+          },
+      ],
+    };
+  }
+
+  Future<void> _updateDriver() async {
+    final c = _controller;
+    if (c == null) return;
+    await c.setGeoJsonSource(_driverSource, _driverGeoJson);
+    final p = widget.driverPosition;
+    if (widget.followDriver && p != null) {
+      await c.animateCamera(
+        CameraUpdate.newLatLngZoom(LatLng(p.latitude, p.longitude), 16),
+        duration: const Duration(milliseconds: 600),
+      );
     }
   }
 
@@ -169,8 +213,25 @@ class _RouteMapViewState extends State<RouteMapView> {
       enableInteraction: false,
     );
 
+    await c.addGeoJsonSource(_driverSource, _driverGeoJson);
+    await c.addCircleLayer(
+      _driverSource,
+      'driver-puck',
+      const CircleLayerProperties(
+        circleRadius: 10,
+        circleColor: MapConfig.driverColor,
+        circleStrokeColor: '#FFFFFF',
+        circleStrokeWidth: 3,
+      ),
+      enableInteraction: false,
+    );
+
     _styleReady = true;
-    await _fitCamera();
+    if (widget.followDriver && widget.driverPosition != null) {
+      await _updateDriver();
+    } else {
+      await _fitCamera();
+    }
     widget.onMapReady?.call(c);
   }
 

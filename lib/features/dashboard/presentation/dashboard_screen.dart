@@ -114,11 +114,12 @@ class _DashboardBody extends ConsumerWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: _StatusTile(
                 icon: Icons.gps_not_fixed,
                 label: 'GPS',
-                value: 'Not checked',
+                value: 'Tap to check',
+                onTap: () => context.push('/gps-check'),
               ),
             ),
           ],
@@ -127,14 +128,8 @@ class _DashboardBody extends ConsumerWidget {
         _ReadinessCard(readiness: readiness),
         const SizedBox(height: 20),
         FilledButton.icon(
-          // Navigation is implemented in Phase 5; until then the button only
-          // reflects readiness and never pretends to navigate.
           onPressed: readiness.canStartJourney
-              ? () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Navigation is not built yet (Phase 5).'),
-                  ),
-                )
+              ? () => context.push('/route/${def.routeId}/navigate')
               : null,
           icon: const Icon(Icons.navigation),
           label: const Text('Start journey'),

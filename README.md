@@ -15,7 +15,8 @@ thread.
 | 2 | Project setup, local route configuration, Drift schema, dashboard and route details | Done |
 | 3 | MapLibre map: route line, endpoints, stops, full-screen map | Done |
 | 4 | Offline map download along the route corridor (resume, cancel, delete, storage check) | Done |
-| 5–10 | GPS, alerts, journeys, background service, device testing, release | Planned |
+| 5 | GPS check, route following screen: position on the route, next stop and remaining distance by road, off-route and weak-GPS warnings | Done |
+| 6–10 | Stop alerts, journeys, background service, device testing, release | Planned |
 
 Navigation is **route following** on the company-supplied geometry (no
 turn-by-turn voice). Map stack: MapLibre + OpenFreeMap, no paid services.

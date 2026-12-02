@@ -98,6 +98,10 @@ class RoutePolyline {
     return _lerp(points[i], points[i + 1], t);
   }
 
+  /// Projects [p] onto segment [i] (points[i] → points[i + 1]).
+  PolylineProjection projectOnSegment(GeoPoint p, int i) =>
+      _projectOnSegment(p, i);
+
   PolylineProjection _projectOnSegment(GeoPoint p, int i) {
     final a = points[i];
     final b = points[i + 1];

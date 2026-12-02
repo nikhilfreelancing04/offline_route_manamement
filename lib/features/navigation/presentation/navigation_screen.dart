@@ -1,0 +1,260 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/gps/location_fix.dart';
+import '../../../core/utils/formatters.dart';
+import '../../route_map/presentation/map_providers.dart';
+import '../../route_map/presentation/route_map_view.dart';
+import '../../route_stops/domain/route_bundle.dart';
+import '../../route_stops/presentation/route_providers.dart';
+import '../domain/navigation_tracker.dart';
+import 'navigation_providers.dart';
+import 'widgets/location_access_card.dart';
+
+/// Route following: the driver's position on the route line, distance to the
+/// next stop and to the destination, and off-route warnings. This is not
+/// turn-by-turn navigation.
+class NavigationScreen extends ConsumerWidget {
+  const NavigationScreen({super.key, required this.routeId});
+  final String routeId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bundle = ref.watch(routeByIdProvider(routeId));
+    return switch (bundle) {
+      AsyncData(:final value?) => _NavigationView(bundle: value),
+      AsyncData() => const Scaffold(
+        body: Center(child: Text('Route not found')),
+      ),
+      AsyncError(:final error) => Scaffold(body: Center(child: Text('$error'))),
+      _ => const Scaffold(body: Center(child: CircularProgressIndicator())),
+    };
+  }
+}
+
+class _NavigationView extends ConsumerStatefulWidget {
+  const _NavigationView({required this.bundle});
+  final RouteBundle bundle;
+
+  @override
+  ConsumerState<_NavigationView> createState() => _NavigationViewState();
+}
+
+class _NavigationViewState extends ConsumerState<_NavigationView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        ref.read(navigationControllerProvider(widget.bundle).notifier).start();
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = navigationControllerProvider(widget.bundle);
+    final state = ref.watch(provider);
+    final controller = ref.read(provider.notifier);
+    final snap = state.snapshot;
+    final progress = snap.progress;
+    final renderMap = ref.watch(mapRenderingEnabledProvider);
+
+    final access = state.access;
+    final needsAccess = access != null && access != LocationAccess.granted;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.bundle.definition.name),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await controller.stop();
+              if (context.mounted) context.pop();
+            },
+            child: const Text('End'),
+          ),
+        ],
+      ),
+      body: needsAccess
+          ? LocationAccessCard(
+              access: access,
+              onRetry: controller.start,
+              onOpenSettings: controller.openSettings,
+            )
+          : Column(
+              children: [
+                _Banner(state: state),
+                Expanded(
+                  child: renderMap
+                      ? RouteMapView(
+                          bundle: widget.bundle,
+                          driverPosition: progress == null
+                              ? null
+                              : (progress.isOffRoute
+                                    ? snap.lastFix?.point
+                                    : progress.snappedPoint),
+                          followDriver: true,
+                        )
+                      : const ColoredBox(color: Color(0xFFE0E0E0)),
+                ),
+                _BottomPanel(snapshot: snap),
+              ],
+            ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.state});
+  final NavigationViewState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final snap = state.snapshot;
+    final progress = snap.progress;
+    final next = snap.nextStop;
+
+    final (
+      Color bg,
+      IconData icon,
+      String title,
+      String? detail,
+    ) = switch (null) {
+      _ when state.error != null => (
+        theme.colorScheme.errorContainer,
+        Icons.error_outline,
+        'Navigation problem',
+        state.error,
+      ),
+      _ when snap.gps == GpsState.weak => (
+        Colors.amber.shade100,
+        Icons.gps_off,
+        'GPS signal weak',
+        'Position is not updating. Alerts pause until GPS returns.',
+      ),
+      _ when progress == null => (
+        theme.colorScheme.surfaceContainerHighest,
+        Icons.gps_not_fixed,
+        'Finding your position…',
+        'Keep the phone where it can see the sky.',
+      ),
+      _ when progress.isOffRoute => (
+        theme.colorScheme.errorContainer,
+        Icons.wrong_location,
+        'Off route',
+        '${Formatters.distance(progress.crossTrackMeters)} from the route. '
+            'Return to the route line.',
+      ),
+      _ when progress.atDestination => (
+        Colors.green.shade100,
+        Icons.flag,
+        'Destination reached',
+        null,
+      ),
+      _ when next != null => (
+        theme.colorScheme.primaryContainer,
+        Icons.place,
+        'Next stop: ${next.stop.name}',
+        next.alongRouteMeters <= 0
+            ? 'At the stop'
+            : '${Formatters.distance(next.alongRouteMeters)} along the route',
+      ),
+      _ => (
+        theme.colorScheme.primaryContainer,
+        Icons.route,
+        'On route',
+        'No verified stops ahead.',
+      ),
+    };
+
+    return Material(
+      color: bg,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Row(
+          children: [
+            Icon(icon, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleMedium),
+                  if (detail != null)
+                    Text(detail, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomPanel extends StatelessWidget {
+  const _BottomPanel({required this.snapshot});
+  final NavigationSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final progress = snapshot.progress;
+    final fix = snapshot.lastFix;
+    final speed = snapshot.speedMps;
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                _Figure(
+                  label: 'To destination',
+                  value: Formatters.distance(progress?.remainingMeters),
+                ),
+                _Figure(
+                  label: 'Speed',
+                  value: speed == null ? '—' : '${(speed * 3.6).round()} km/h',
+                ),
+                _Figure(
+                  label: 'GPS accuracy',
+                  value: fix == null ? '—' : '±${fix.accuracyMeters.round()} m',
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Route following only: no turn-by-turn directions.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Figure extends StatelessWidget {
+  const _Figure({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Column(
+        children: [
+          Text(value, style: theme.textTheme.titleLarge),
+          Text(label, style: theme.textTheme.labelSmall),
+        ],
+      ),
+    );
+  }
+}

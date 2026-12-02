@@ -15,4 +15,7 @@ abstract final class MapConfig {
 
   static const String destinationColor = '#C62828';
   static const String originColor = '#2E7D32';
+
+  /// Driver position puck.
+  static const String driverColor = '#00897B';
 }
