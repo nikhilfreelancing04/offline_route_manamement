@@ -21,6 +21,7 @@ class RouteMapView extends StatefulWidget {
     required this.bundle,
     this.interactive = true,
     this.fitPadding = 48,
+    this.fitTopInset = 0,
     this.onMapReady,
     this.driver,
     this.travelledMeters,
@@ -52,6 +53,9 @@ class RouteMapView extends StatefulWidget {
   /// Preview maps disable gestures so they scroll with the page.
   final bool interactive;
   final double fitPadding;
+
+  /// Extra room at the top when fitting, for a card drawn over the map.
+  final double fitTopInset;
 
   /// Called once the style and route overlays are loaded.
   final void Function(MapLibreMapController controller)? onMapReady;

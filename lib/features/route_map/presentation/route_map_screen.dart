@@ -33,6 +33,8 @@ class RouteMapScreen extends ConsumerWidget {
                         ? RouteMapView(
                             bundle: bundle,
                             driver: _driverMarker(ref),
+                            // Keeps the route start clear of the legend.
+                            fitTopInset: 110,
                           )
                         : const SizedBox.shrink(),
                   ),
