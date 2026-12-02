@@ -36,6 +36,8 @@ dart run tool/route_geometry_to_geojson.dart route.gpx assets/data/routes/baner_
 flutter run                                        # on a connected Android device
 ```
 
+Release signing, building and on-device testing: [docs/ANDROID_RELEASE.md](docs/ANDROID_RELEASE.md).
+
 ## Route and stop data
 
 All route data is static JSON under `assets/data/`, editable without code
