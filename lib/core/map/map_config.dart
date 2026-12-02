@@ -15,4 +15,16 @@ abstract final class MapConfig {
 
   static const String destinationColor = '#C62828';
   static const String originColor = '#2E7D32';
+
+  /// Driver position puck.
+  static const String driverColor = '#00897B';
+
+  /// Faded colour for the part of the route already driven.
+  static const String travelledColor = '#90A4AE';
+
+  /// Raw GPS fix, shown beside the snapped puck while testing.
+  static const String rawFixColor = '#616161';
+
+  /// Zoom used when following the driver.
+  static const double followZoom = 16;
 }

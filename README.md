@@ -14,7 +14,12 @@ thread.
 | 1 | Architecture and feasibility | Done |
 | 2 | Project setup, local route configuration, Drift schema, dashboard and route details | Done |
 | 3 | MapLibre map: route line, endpoints, stops, full-screen map | Done |
-| 4–10 | Offline maps, GPS, alerts, journeys, background service, device testing, release | Planned |
+| 4 | Offline map download along the route corridor (resume, cancel, delete, storage check) | Done |
+| 5 | GPS check, route following screen: position on the route, next stop and remaining distance by road, off-route and weak-GPS warnings | Done |
+| 6 | Stop alerts: 1 km approach and arrival by road distance, two-fix confirmation, auto-skip of passed optional stops, local notifications deduplicated in SQLite, complete/skip stop, end or pause journey | Done |
+| 7 | Journey records: resume an open journey, position log (pruned after 30 days), journey history with stop timeline and alert log | Done |
+| 8 | Screen-off tracking: location foreground service with an ongoing notification, battery-optimisation warning and fix | Done |
+| 9–10 | Device testing on the real route, release | Waiting for route geometry and verified stops |
 
 Navigation is **route following** on the company-supplied geometry (no
 turn-by-turn voice). Map stack: MapLibre + OpenFreeMap, no paid services.
@@ -49,7 +54,18 @@ assets/data/
   routes/baner_khed_shivapur.json        route definition and metadata
   routes/baner_khed_shivapur.geojson     approved route geometry (NOT YET SUPPLIED)
   stops/baner_khed_shivapur_stops.json   candidate stops
+  map_packages/baner_khed_shivapur_map.json  offline map package
 ```
+
+**Test data (current state).** The route is in `test_mode`: its line comes
+from the OSRM demo router and five stops have coordinates from public data
+(OpenStreetMap, the IndianOil and HPCL pump locators), each with its source
+in `description` and `"verification_status": "map_sourced"`. Two of them are
+test-only fuel stations added so alerts can be tested early in the drive.
+Shivray Food Mall and Maharashtra Food Flavours were not found in public data
+and still have no coordinates. The app shows a red TEST DATA banner. Turn
+`test_mode` off and replace this data with the approved route and
+field-verified stops before release.
 
 No coordinates in this repository are invented. Every stop currently has
 `null` coordinates and `"verification_status": "unverified"`, and the route
@@ -59,6 +75,17 @@ has `"approved": false`. The app keeps **Start journey** locked until:
 2. the route is marked `"approved": true`,
 3. every mandatory stop is verified, located, and within the route corridor,
 4. at least one verified stop can raise an alert.
+
+### Offline map package
+
+`map_packages/*.json` says what to download for offline use: an overview of
+the whole route (zoom 6–10) and a corridor along it (zoom 11–14, the
+OpenFreeMap vector maximum; the map over-zooms above that). The app splits
+the corridor into areas of at most `max_tiles_per_region` tiles, downloads
+them one at a time with at most 4 parallel requests (OpenFreeMap's limit),
+and resumes after an interruption. Bump `package_version` after changing the
+package or style so phones download it again. Offline download needs the
+route geometry, because the corridor follows the line.
 
 ### Supplying the route geometry
 

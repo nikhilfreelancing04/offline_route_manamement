@@ -6,6 +6,7 @@ import 'package:driver_navigation_app/features/route_stops/data/file_route_confi
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
 import 'package:driver_navigation_app/features/route_stops/domain/journey_readiness.dart';
 import 'package:driver_navigation_app/features/route_stops/domain/route_bundle.dart';
+import 'package:driver_navigation_app/features/route_stops/domain/route_stop.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/synthetic_geometry.dart';
@@ -82,7 +83,7 @@ Future<RouteBundle> load({
 void main() {
   group('bundled placeholder data', () {
     test(
-      'loads with no errors, five unverified stops and no geometry',
+      'test data loads with no errors and is clearly marked as test data',
       () async {
         final result = await RouteRepository(
           FileRouteConfigSource('assets/data'),
@@ -95,24 +96,31 @@ void main() {
           reason: bundle.issues.join('\n'),
         );
         expect(bundle.definition.routeId, 'baner_khed_shivapur');
-        expect(bundle.stops, hasLength(5));
-        expect(bundle.stops.every((s) => !s.isVerified), isTrue);
-        expect(
-          bundle.stops.every((s) => s.location == null),
-          isTrue,
-          reason: 'no coordinates may be invented',
-        );
-        expect(bundle.hasGeometry, isFalse);
+        expect(bundle.hasGeometry, isTrue);
 
+        // Test data only: nothing may claim to be company-verified.
+        expect(bundle.definition.approved, isFalse);
+        expect(bundle.definition.testMode, isTrue);
+        expect(bundle.stops.where((s) => s.isVerified), isEmpty);
+        for (final s in bundle.stops.where((s) => s.location != null)) {
+          expect(s.verificationStatus, VerificationStatus.mapSourced);
+          expect(
+            s.description,
+            matches(RegExp('OpenStreetMap|locator|supplied by Nikhil')),
+            reason: '${s.name} must name the source of its coordinates',
+          );
+        }
+        // Journeys run only because of test mode.
         final readiness = JourneyReadiness.evaluate(bundle);
-        expect(readiness.canStartJourney, isFalse);
+        expect(readiness.canStartJourney, isTrue);
+        final withoutTestMode = await load(
+          route: routeJson(approved: false),
+          geometry: bundle.polyline!.points,
+          stops: [],
+        );
         expect(
-          readiness.blockers.map((b) => b.check),
-          containsAll([
-            ReadinessCheck.routeGeometry,
-            ReadinessCheck.routeApproved,
-            ReadinessCheck.alertableStops,
-          ]),
+          JourneyReadiness.evaluate(withoutTestMode).canStartJourney,
+          isFalse,
         );
       },
     );

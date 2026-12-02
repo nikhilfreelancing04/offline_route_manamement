@@ -5,13 +5,17 @@
 // Exit code 0: no errors (warnings allowed). Exit code 1: errors found.
 import 'dart:io';
 
+import 'package:driver_navigation_app/features/offline_maps/data/map_package_repository.dart';
+import 'package:driver_navigation_app/features/offline_maps/domain/corridor_planner.dart';
 import 'package:driver_navigation_app/features/route_stops/data/file_route_config_source.dart';
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
 import 'package:driver_navigation_app/features/route_stops/domain/journey_readiness.dart';
 
 Future<void> main(List<String> args) async {
   final root = args.isEmpty ? 'assets/data' : args.first;
-  final repo = RouteRepository(FileRouteConfigSource(root));
+  final source = FileRouteConfigSource(root);
+  final repo = RouteRepository(source);
+  final packages = MapPackageRepository(source);
 
   final RouteLoadResult result;
   try {
@@ -31,7 +35,7 @@ Future<void> main(List<String> args) async {
       '  Geometry: ${bundle.hasGeometry ? '${(bundle.distanceMeters! / 1000).toStringAsFixed(2)} km' : 'not supplied'}',
     );
     stdout.writeln(
-      '  Stops: ${bundle.stops.length} (${bundle.verifiedStopCount} verified)',
+      '  Stops: ${bundle.stops.length} (${bundle.verifiedStopCount} usable for alerts)',
     );
     for (final s in bundle.stops) {
       final p = bundle.placements[s.id];
@@ -46,6 +50,24 @@ Future<void> main(List<String> args) async {
       stdout.writeln('  $i');
     }
     errors += bundle.issues.where((i) => i.isError).length;
+
+    final pkg = await packages.load(d);
+    for (final i in pkg.issues) {
+      stdout.writeln('  $i');
+    }
+    errors += pkg.issues.where((i) => i.isError).length;
+    final line = bundle.polyline;
+    if (pkg.package == null) {
+      stdout.writeln('  Offline map: no valid map package');
+    } else if (line == null) {
+      stdout.writeln('  Offline map: package ok, waiting for geometry to plan');
+    } else {
+      final plan = const CorridorPlanner().plan(line, pkg.package!);
+      stdout.writeln(
+        '  Offline map: ${plan.regions.length} areas, ${plan.tileCount} tiles, '
+        'about ${(plan.estimatedBytes / 1048576).toStringAsFixed(0)} MB',
+      );
+    }
 
     final readiness = JourneyReadiness.evaluate(bundle);
     stdout.writeln(

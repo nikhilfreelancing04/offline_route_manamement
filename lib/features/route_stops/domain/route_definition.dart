@@ -52,7 +52,10 @@ class RouteDefinition {
     required this.approved,
     required this.approvedBy,
     required this.approvedAt,
-  });
+    this.testMode = false,
+    this.testModeNote,
+    double? stopCorridorMeters,
+  }) : stopCorridorMeters = stopCorridorMeters ?? corridorWidthMeters;
 
   final int schemaVersion;
   final String routeId;
@@ -70,7 +73,18 @@ class RouteDefinition {
   final String? mapPackageFile;
   final double corridorWidthMeters;
   final double offRouteThresholdMeters;
+
+  /// How far a stop may sit from the route line and still be on the route.
+  /// Wider than [corridorWidthMeters] because businesses are set back from
+  /// the carriageway centre line.
+  final double stopCorridorMeters;
   final bool approved;
   final String? approvedBy;
   final DateTime? approvedAt;
+
+  /// Field testing with data that is not company-approved: a route from a
+  /// routing service and stops located from a public map. The app shows a
+  /// TEST DATA warning throughout and must never ship with this on.
+  final bool testMode;
+  final String? testModeNote;
 }

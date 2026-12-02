@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "route_id": "baner_khed_shivapur",
+  "package_version": "1",
+  "style_url": "https://tiles.openfreemap.org/styles/liberty",
+  "overview": {
+    "min_zoom": 6,
+    "max_zoom": 10,
+    "buffer_meters": 5000
+  },
+  "corridor": {
+    "min_zoom": 11,
+    "max_zoom": 14,
+    "buffer_meters": 1500,
+    "chunk_length_meters": 10000
+  },
+  "limits": {
+    "max_tiles_per_region": 1000,
+    "estimated_bytes_per_tile": 40000,
+    "max_parallel_requests": 4
+  },
+  "notes": "Tiles above zoom 14 are drawn by over-zooming the z14 vector tiles, so they need no download. OpenFreeMap offline terms: each download <= 3,000 tiles and <= 50 MB, <= 4 parallel requests, unique User-Agent."
+}

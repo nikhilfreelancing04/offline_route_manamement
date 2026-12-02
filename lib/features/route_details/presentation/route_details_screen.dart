@@ -190,10 +190,14 @@ class _StopRow extends StatelessWidget {
       ),
       title: Text(stop.name),
       subtitle: Text(details.join(' · ')),
-      trailing: stop.isNavigable
+      trailing: stop.isVerified && stop.isNavigable
           ? Icon(Icons.verified, color: theme.colorScheme.primary)
           : Chip(
-              label: const Text('Unverified'),
+              label: Text(
+                stop.verificationStatus == VerificationStatus.mapSourced
+                    ? 'Map data'
+                    : 'Unverified',
+              ),
               visualDensity: VisualDensity.compact,
               side: BorderSide(color: theme.colorScheme.error),
             ),

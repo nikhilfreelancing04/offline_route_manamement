@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../navigation/presentation/navigation_providers.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/domain/route_stop.dart';
 import '../../route_stops/presentation/route_providers.dart';
 import '../../route_stops/presentation/widgets/route_load_error_view.dart';
+import '../domain/driver_marker.dart';
 import '../domain/route_map_data.dart';
 import 'map_providers.dart';
 import 'route_map_view.dart';
@@ -28,21 +30,37 @@ class RouteMapScreen extends ConsumerWidget {
                 children: [
                   Positioned.fill(
                     child: ref.watch(mapRenderingEnabledProvider)
-                        ? RouteMapView(bundle: bundle)
+                        ? RouteMapView(
+                            bundle: bundle,
+                            driver: _driverMarker(ref),
+                            // Keeps the route start clear of the legend.
+                            fitTopInset: 110,
+                          )
                         : const SizedBox.shrink(),
                   ),
                   Positioned(
                     left: 12,
                     right: 12,
-                    bottom: 12,
-                    child: SafeArea(
-                      child: RouteMapStatusBanner(bundle: bundle),
-                    ),
+                    top: 12,
+                    child: RouteMapStatusBanner(bundle: bundle),
                   ),
                 ],
               ),
       ),
     );
+  }
+
+  /// Live position when there is one, otherwise the phone's last known
+  /// position in grey.
+  DriverMarker? _driverMarker(WidgetRef ref) {
+    final now = ref.watch(clockProvider)();
+    if (ref.watch(livePositionProvider).value case final fix?) {
+      return DriverMarker.fromFix(fix, now: now);
+    }
+    if (ref.watch(lastKnownPositionProvider).value case final fix?) {
+      return DriverMarker.fromFix(fix, now: now, lastKnown: true);
+    }
+    return null;
   }
 }
 

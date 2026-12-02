@@ -1,4 +1,5 @@
 import '../../../core/navigation_engine/geo_point.dart';
+import '../../../core/navigation_engine/route_polyline.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/domain/route_stop.dart';
 
@@ -88,7 +89,7 @@ class RouteMapData {
               ? stop.name
               : '${stop.sequence}. ${stop.name}',
           'category': stop.category.jsonValue,
-          'verified': stop.isVerified,
+          'verified': bundle.isStopUsable(stop),
           'on_corridor': placement?.onCorridor ?? false,
           'mandatory': stop.mandatory,
         }),
@@ -123,6 +124,18 @@ class RouteMapData {
     StopCategory.snacksBreakfast: '#AD1457',
     StopCategory.foodRestArea: '#00695C',
   };
+
+  /// The part of the route already driven, up to [chainageMeters], drawn
+  /// grey over the route line. Empty before the driver has moved along it.
+  static Map<String, dynamic> travelledLine(
+    RoutePolyline? polyline,
+    double? chainageMeters,
+  ) {
+    if (polyline == null || chainageMeters == null) return _collection([]);
+    final pts = polyline.pointsUpTo(chainageMeters);
+    if (pts.length < 2) return _collection([]);
+    return _collection([_feature(_lineString(pts), {})]);
+  }
 
   static Map<String, dynamic> _collection(List<Map<String, dynamic>> f) => {
     'type': 'FeatureCollection',

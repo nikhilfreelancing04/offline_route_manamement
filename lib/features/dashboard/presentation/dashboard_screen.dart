@@ -3,6 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/test_data_banner.dart';
+import '../../../core/gps/location_fix.dart';
+import '../../journeys/presentation/journey_providers.dart';
+import '../../navigation/presentation/navigation_providers.dart';
+import '../../offline_maps/presentation/offline_map_providers.dart';
+import '../../offline_maps/presentation/offline_map_screen.dart';
 import '../../route_stops/domain/journey_readiness.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/presentation/route_providers.dart';
@@ -42,6 +48,13 @@ class _DashboardBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        if (def.testMode) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: TestDataBanner(note: def.testModeNote),
+          ),
+          const SizedBox(height: 8),
+        ],
         Card(
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -84,7 +97,9 @@ class _DashboardBody extends ConsumerWidget {
                         child: _Metric(
                           label: 'Stops',
                           value: '${bundle.stops.length}',
-                          caption: '${bundle.verifiedStopCount} verified',
+                          caption: def.testMode
+                              ? '${bundle.verifiedStopCount} with test data'
+                              : '${bundle.verifiedStopCount} verified',
                         ),
                       ),
                     ],
@@ -95,37 +110,75 @@ class _DashboardBody extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 12),
-        const Row(
+        Row(
           children: [
             Expanded(
               child: _StatusTile(
                 icon: Icons.map_outlined,
                 label: 'Offline map',
-                value: 'Not downloaded',
+                value: switch (ref.watch(
+                  offlineMapControllerProvider(def.routeId),
+                )) {
+                  AsyncData(:final value) => offlineMapStateLabel(value.state),
+                  AsyncError() => 'Unknown',
+                  _ => 'Checking…',
+                },
+                onTap: () => context.push('/route/${def.routeId}/offline-map'),
               ),
             ),
-            SizedBox(width: 12),
+            const SizedBox(width: 12),
             Expanded(
               child: _StatusTile(
                 icon: Icons.gps_not_fixed,
                 label: 'GPS',
-                value: 'Not checked',
+                value: switch (ref.watch(locationAccessProvider)) {
+                  AsyncData(value: LocationAccess.granted) => 'Allowed',
+                  AsyncData(value: LocationAccess.denied) => 'Tap to allow',
+                  AsyncData(value: LocationAccess.deniedForever) =>
+                    'Blocked: tap',
+                  AsyncData(value: LocationAccess.serviceDisabled) =>
+                    'Location off',
+                  AsyncData(value: LocationAccess.approximateOnly) =>
+                    'Precise needed',
+                  AsyncError() => 'Unavailable',
+                  _ => 'Checking…',
+                },
+                onTap: () async {
+                  await context.push('/gps-check');
+                  ref.invalidate(locationAccessProvider);
+                },
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
+        if (ref.watch(openJourneyProvider) case AsyncData(value: final open?)
+            when open.routeId == def.routeId) ...[
+          Card(
+            color: theme.colorScheme.primaryContainer,
+            child: ListTile(
+              leading: const Icon(Icons.navigation),
+              title: const Text('Journey in progress'),
+              subtitle: Text(
+                'Started ${Formatters.dateTime(open.startedAt)} · '
+                '${Formatters.distance(open.distanceTravelledM)} driven',
+              ),
+              trailing: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
+                onPressed: readiness.canStartJourney
+                    ? () => context.push('/route/${def.routeId}/navigate')
+                    : null,
+                child: const Text('Resume'),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
         _ReadinessCard(readiness: readiness),
         const SizedBox(height: 20),
         FilledButton.icon(
-          // Navigation is implemented in Phase 5; until then the button only
-          // reflects readiness and never pretends to navigate.
           onPressed: readiness.canStartJourney
-              ? () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Navigation is not built yet (Phase 5).'),
-                  ),
-                )
+              ? () => context.push('/route/${def.routeId}/navigate')
               : null,
           icon: const Icon(Icons.navigation),
           label: const Text('Start journey'),
@@ -146,6 +199,12 @@ class _DashboardBody extends ConsumerWidget {
           ),
           onPressed: () => context.push('/route/${def.routeId}'),
           child: const Text('Route details'),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => context.push('/journeys'),
+          icon: const Icon(Icons.history),
+          label: const Text('Journey history'),
         ),
       ],
     );
@@ -209,31 +268,37 @@ class _StatusTile extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Icon(icon, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(label, style: theme.textTheme.labelMedium),
-                  Text(value, style: theme.textTheme.titleSmall),
-                ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: theme.textTheme.labelMedium),
+                    Text(value, style: theme.textTheme.titleSmall),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

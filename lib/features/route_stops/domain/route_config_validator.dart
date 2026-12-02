@@ -44,7 +44,16 @@ class RouteConfigValidator {
         ),
       );
     }
-    if (!route.approved) {
+    if (route.testMode) {
+      issues.add(
+        ConfigIssue.warning(
+          routeFile,
+          'test_mode',
+          'TEST MODE: route and map-sourced stops are not company-approved. '
+              'Turn test_mode off before release.',
+        ),
+      );
+    } else if (!route.approved) {
       issues.add(
         ConfigIssue.warning(
           routeFile,
@@ -59,7 +68,7 @@ class RouteConfigValidator {
       polyline = _checkGeometry(route, routeFile, geometry, issues);
     }
 
-    _checkStops(stops, stopsFile, issues);
+    _checkStops(stops, stopsFile, issues, testMode: route.testMode);
 
     final placements = <String, StopPlacement>{};
     if (polyline != null) {
@@ -68,7 +77,7 @@ class RouteConfigValidator {
         final point = s.navigationPoint;
         if (point == null) continue;
         final proj = polyline.project(point);
-        final onCorridor = proj.crossTrackMeters <= route.corridorWidthMeters;
+        final onCorridor = proj.crossTrackMeters <= route.stopCorridorMeters;
         placements[s.id] = StopPlacement(
           chainageMeters: proj.chainageMeters,
           crossTrackMeters: proj.crossTrackMeters,
@@ -84,7 +93,7 @@ class RouteConfigValidator {
               path: 'stops[$i]',
               message:
                   '${s.name} is ${proj.crossTrackMeters.round()} m from the '
-                  'route line (corridor ${route.corridorWidthMeters.round()} m). '
+                  'route line (stop corridor ${route.stopCorridorMeters.round()} m). '
                   'Check the access point or the route geometry.',
             ),
           );
@@ -171,8 +180,9 @@ class RouteConfigValidator {
   void _checkStops(
     List<RouteStop> stops,
     String file,
-    List<ConfigIssue> issues,
-  ) {
+    List<ConfigIssue> issues, {
+    required bool testMode,
+  }) {
     if (stops.isEmpty) {
       issues.add(ConfigIssue.warning(file, 'stops', 'no stops defined'));
     }
@@ -250,6 +260,17 @@ class RouteConfigValidator {
             ),
           );
         }
+      } else if (s.verificationStatus == VerificationStatus.mapSourced) {
+        issues.add(
+          ConfigIssue.warning(
+            file,
+            path,
+            testMode
+                ? '${s.name} uses map data (test mode): alerts are for testing only'
+                : '${s.name} uses map data and will not trigger alerts '
+                      'outside test mode',
+          ),
+        );
       } else {
         issues.add(
           ConfigIssue.warning(

@@ -8,11 +8,9 @@ import '../route_stops/route_repository_test.dart' show load, stopJson;
 
 void main() {
   test(
-    'placeholder route draws nothing and falls back to India view',
+    'route without geometry draws nothing and falls back to India view',
     () async {
-      final result = await RouteRepository(FileRouteConfigSource('assets/data'))
-          .loadAll();
-      final data = RouteMapData.fromBundle(result.routes.single);
+      final data = RouteMapData.fromBundle(await load(stops: [stopJson('a')]));
 
       expect(data.hasGeometry, isFalse);
       expect(data.bounds, isNull);
@@ -22,6 +20,14 @@ void main() {
       expect(data.placedStopCount, 0);
     },
   );
+
+  test('bundled test route draws its line and located stops', () async {
+    final result = await RouteRepository(FileRouteConfigSource('assets/data'))
+        .loadAll();
+    final data = RouteMapData.fromBundle(result.routes.single);
+    expect(data.hasGeometry, isTrue);
+    expect(data.placedStopCount, 7);
+  });
 
   test(
     'route line, endpoints and stops become GeoJSON in lon/lat order',

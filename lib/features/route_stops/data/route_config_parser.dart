@@ -109,6 +109,9 @@ class RouteConfigParser {
       approved: r.boolOr('approved', false),
       approvedBy: r.optionalString('approved_by'),
       approvedAt: r.optionalDateTime('approved_at'),
+      testMode: r.boolOr('test_mode', false),
+      testModeNote: r.optionalString('test_mode_note'),
+      stopCorridorMeters: r.optionalDouble('stop_corridor_meters'),
     );
     return _result(route, r);
   }
