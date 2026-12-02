@@ -97,7 +97,9 @@ class _DashboardBody extends ConsumerWidget {
                         child: _Metric(
                           label: 'Stops',
                           value: '${bundle.stops.length}',
-                          caption: '${bundle.verifiedStopCount} verified',
+                          caption: def.testMode
+                              ? '${bundle.verifiedStopCount} with test data'
+                              : '${bundle.verifiedStopCount} verified',
                         ),
                       ),
                     ],

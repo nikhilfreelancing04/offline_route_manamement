@@ -32,6 +32,8 @@ class _DriverNavigationAppState extends ConsumerState<DriverNavigationApp> {
     final notifier = ref.read(stopNotifierProvider);
     try {
       await notifier.initialize(onTap: _open);
+      // Ask up front (Android 13+) so stop alerts are never silently lost.
+      await notifier.requestPermission();
       final payload = await notifier.launchPayload();
       if (payload != null) _open(payload);
     } on Exception {
