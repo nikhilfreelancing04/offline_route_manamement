@@ -15,7 +15,8 @@ class PreloadedSource implements RouteConfigSource {
         for (final f in Directory(
           root,
         ).listSync(recursive: true).whereType<File>())
-          f.path.substring(root.length + 1): f.readAsStringSync(),
+          f.path.substring(root.length + 1).replaceAll(r'\', '/'): f
+              .readAsStringSync(),
       };
   final Map<String, String> _files;
   @override
