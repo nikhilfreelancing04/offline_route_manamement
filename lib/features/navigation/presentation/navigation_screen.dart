@@ -145,6 +145,15 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
                     'Notifications are blocked: stop alerts show only in '
                     'the app. Allow notifications in Android settings.',
                   ),
+                if (state.batteryRestricted == true)
+                  _StopActionCard(
+                    title:
+                        'Battery saver may stop tracking with the screen off.',
+                    action: 'Fix',
+                    onAction: controller.openBatterySettings,
+                    secondary: 'Recheck',
+                    onSecondary: controller.checkBattery,
+                  ),
                 if (state.passedMandatoryStopId case final id?)
                   _StopActionCard(
                     title: 'Mandatory stop passed: ${_name(id)}',

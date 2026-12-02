@@ -23,8 +23,17 @@ class FakeLocationSource implements LocationSource {
     return access;
   }
 
+  bool? lastBackground;
+
   @override
-  Stream<LocationFix> fixes() => controller.stream;
+  Stream<LocationFix> fixes({
+    bool keepRunningInBackground = false,
+    String notificationTitle = 'Journey active',
+    String notificationText = 'Following the route',
+  }) {
+    lastBackground = keepRunningInBackground;
+    return controller.stream;
+  }
 
   @override
   Future<void> openAppSettings() async => settingsOpened++;

@@ -43,12 +43,25 @@ class GeolocatorLocationSource implements LocationSource {
   }
 
   @override
-  Stream<LocationFix> fixes() =>
+  Stream<LocationFix> fixes({
+    bool keepRunningInBackground = false,
+    String notificationTitle = 'Journey active',
+    String notificationText = 'Following the route',
+  }) =>
       Geolocator.getPositionStream(
         locationSettings: AndroidSettings(
           accuracy: LocationAccuracy.bestForNavigation,
           intervalDuration: const Duration(seconds: 1),
           distanceFilter: 0,
+          foregroundNotificationConfig: keepRunningInBackground
+              ? ForegroundNotificationConfig(
+                  notificationTitle: notificationTitle,
+                  notificationText: notificationText,
+                  notificationChannelName: 'Journey tracking',
+                  enableWakeLock: true,
+                  setOngoing: true,
+                )
+              : null,
         ),
       ).map(
         (p) => LocationFix(

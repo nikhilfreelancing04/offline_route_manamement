@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/gps/device_power.dart';
 import '../../../core/gps/geolocator_location_source.dart';
 import '../../../core/gps/location_filter.dart';
 import '../../../core/gps/location_fix.dart';
@@ -24,6 +25,10 @@ final locationSourceProvider = Provider<LocationSource>(
   (ref) => const GeolocatorLocationSource(),
 );
 
+final devicePowerProvider = Provider<DevicePower>(
+  (ref) => const PlatformDevicePower(),
+);
+
 /// Mock-location apps are accepted only in debug builds, for desk testing.
 final allowMockLocationProvider = Provider<bool>((ref) => kDebugMode);
 
@@ -41,7 +46,12 @@ class NavigationViewState {
     this.passedMandatoryStopId,
     this.notificationsAllowed,
     this.alert,
+    this.batteryRestricted,
   });
+
+  /// True when Android battery optimisation may stop tracking with the
+  /// screen off. Null when unknown.
+  final bool? batteryRestricted;
 
   /// Null until checked.
   final LocationAccess? access;
@@ -86,7 +96,9 @@ class NavigationViewState {
     bool clearPassedMandatory = false,
     bool? notificationsAllowed,
     InAppAlert? alert,
+    bool? batteryRestricted,
   }) => NavigationViewState(
+    batteryRestricted: batteryRestricted ?? this.batteryRestricted,
     access: access ?? this.access,
     active: active ?? this.active,
     snapshot: snapshot ?? this.snapshot,
@@ -183,18 +195,25 @@ class NavigationController extends Notifier<NavigationViewState> {
       stopStates: {for (final t in _tracked.values) t.stopId: t.state},
       notificationsAllowed: allowed,
     );
-    _sub = _source.fixes().listen(
-      (fix) {
-        if (!ref.mounted) return;
-        final snap = tracker.onFix(fix, _now());
-        state = state.copyWith(snapshot: snap);
-        if (snap.lastRejection == null) _onAcceptedFix(fix, snap);
-      },
-      onError: (Object e) {
-        if (!ref.mounted) return;
-        state = state.copyWith(error: 'Location error: $e');
-      },
-    );
+    unawaited(checkBattery());
+    _sub = _source
+        .fixes(
+          keepRunningInBackground: true,
+          notificationTitle: 'Journey active',
+          notificationText: bundle.definition.name,
+        )
+        .listen(
+          (fix) {
+            if (!ref.mounted) return;
+            final snap = tracker.onFix(fix, _now());
+            state = state.copyWith(snapshot: snap);
+            if (snap.lastRejection == null) _onAcceptedFix(fix, snap);
+          },
+          onError: (Object e) {
+            if (!ref.mounted) return;
+            state = state.copyWith(error: 'Location error: $e');
+          },
+        );
     _ticker = Timer.periodic(const Duration(seconds: 5), (_) {
       if (!ref.mounted) return;
       final snap = tracker.tick(_now());
@@ -428,6 +447,17 @@ class NavigationController extends Notifier<NavigationViewState> {
     _refreshJourneyLists();
     if (ref.mounted) state = state.copyWith(active: false);
   }
+
+  Future<void> checkBattery() async {
+    final ignoring = await ref
+        .read(devicePowerProvider)
+        .isIgnoringBatteryOptimizations();
+    if (!ref.mounted || ignoring == null) return;
+    state = state.copyWith(batteryRestricted: !ignoring);
+  }
+
+  Future<void> openBatterySettings() =>
+      ref.read(devicePowerProvider).openBatterySettings();
 
   Future<void> openSettings() async {
     if (state.access == LocationAccess.serviceDisabled) {

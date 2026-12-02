@@ -17,6 +17,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_device_power.dart';
 import '../../support/fake_location_source.dart';
 import '../../support/fake_stop_notifier.dart';
 import '../../support/synthetic_geometry.dart';
@@ -124,7 +125,9 @@ void main() {
 
     late AppDatabase db;
     late FakeStopNotifier notifier;
+    late FakeDevicePower power;
     setUp(() {
+      power = FakeDevicePower();
       db = AppDatabase(NativeDatabase.memory());
       notifier = FakeStopNotifier();
     });
@@ -145,6 +148,7 @@ void main() {
             clockProvider.overrideWithValue(clock ?? () => at(0)),
             journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
             stopNotifierProvider.overrideWithValue(notifier),
+            devicePowerProvider.overrideWithValue(power),
           ],
           child: const MaterialApp(
             home: NavigationScreen(routeId: 'synthetic'),
@@ -162,6 +166,7 @@ void main() {
       var now = at(0);
       final source = await pump(tester, clock: () => now);
       expect(find.text('Finding your position…'), findsOneWidget);
+      expect(source.lastBackground, isTrue, reason: 'foreground service');
       expect(find.textContaining('no turn-by-turn'), findsOneWidget);
 
       source.emit(fixAt(offset(1000, 0), 0));
@@ -228,6 +233,17 @@ void main() {
       expect(find.text('At Stop near'), findsNothing);
       expect(find.text('Next stop: Stop far'), findsOneWidget);
 
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('warns when battery optimisation may stop tracking', (
+      tester,
+    ) async {
+      power.ignoring = false;
+      await pump(tester);
+      expect(find.textContaining('Battery saver'), findsOneWidget);
+      await tester.tap(find.text('Fix'));
+      expect(power.opened, 1);
       await tester.pumpWidget(const SizedBox());
     });
 

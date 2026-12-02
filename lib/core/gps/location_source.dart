@@ -9,7 +9,15 @@ abstract interface class LocationSource {
   Future<LocationAccess> requestAccess();
 
   /// Fixes about once a second until the subscription is cancelled.
-  Stream<LocationFix> fixes();
+  ///
+  /// With [keepRunningInBackground] the stream runs as an Android
+  /// foreground service with an ongoing notification, so it continues with
+  /// the screen off or another app in front.
+  Stream<LocationFix> fixes({
+    bool keepRunningInBackground = false,
+    String notificationTitle = 'Journey active',
+    String notificationText = 'Following the route',
+  });
 
   Future<void> openAppSettings();
   Future<void> openLocationSettings();

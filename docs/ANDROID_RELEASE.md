@@ -78,6 +78,20 @@ and appear for every app:
 Real app errors look like `E/flutter` or `I/flutter` lines with a Dart stack
 trace, or `E/AndroidRuntime: FATAL EXCEPTION`.
 
+### Keep tracking alive with the screen off (Xiaomi / MIUI)
+
+During a journey the app runs a location foreground service with an ongoing
+"Journey active" notification, so GPS and stop alerts continue with the
+screen off. MIUI can still kill it. On each driver's phone:
+
+1. Settings → Apps → Driver Navigation → Battery saver → **No restrictions**.
+2. Settings → Apps → Driver Navigation → **Autostart** on.
+3. Open recent apps, long-press Driver Navigation and tap the **lock** icon.
+4. Allow notifications when the app asks.
+
+The navigation screen shows a "Battery saver may stop tracking" warning with
+a **Fix** button while Android's battery optimisation is still on.
+
 ## 4. Before publishing (Phase 10 checklist)
 
 - [ ] Release key created, backed up, `key.properties` set
