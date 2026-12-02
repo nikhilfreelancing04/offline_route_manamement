@@ -74,6 +74,11 @@ class _RouteMapViewState extends State<RouteMapView> {
   double _bearing = 0;
   double? _zoom;
 
+  /// Set once the driver pans or zooms; the camera is then theirs until a
+  /// button is pressed.
+  bool _userMoved = false;
+  Size? _lastSize;
+
   @override
   void didUpdateWidget(RouteMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -82,7 +87,9 @@ class _RouteMapViewState extends State<RouteMapView> {
       if (_styleReady) _refreshSources();
     }
     if (!_styleReady) return;
-    if (oldWidget.driver != widget.driver) _updateDriver();
+    if (oldWidget.driver != widget.driver) {
+      _updateDriver(firstSeen: oldWidget.driver == null);
+    }
     if (oldWidget.travelledMeters != widget.travelledMeters) {
       _controller?.setGeoJsonSource(_travelledSource, _travelledGeoJson);
     }
@@ -96,11 +103,16 @@ class _RouteMapViewState extends State<RouteMapView> {
     widget.travelledMeters,
   );
 
-  Future<void> _updateDriver() async {
+  Future<void> _updateDriver({bool firstSeen = false}) async {
     final c = _controller;
     if (c == null) return;
     await c.setGeoJsonSource(_driverSource, _driverGeoJson);
-    if (_following) await _moveToDriver();
+    if (_following) {
+      await _moveToDriver();
+    } else if (firstSeen) {
+      // Bring the driver into the overview the first time they appear.
+      await _reframe();
+    }
   }
 
   Future<void> _moveToDriver() async {
@@ -123,9 +135,9 @@ class _RouteMapViewState extends State<RouteMapView> {
   }
 
   void _onCameraMoveStarted(CameraMoveReason reason) {
-    if (reason == CameraMoveReason.gesture && _following && mounted) {
-      setState(() => _following = false);
-    }
+    if (reason != CameraMoveReason.gesture || !mounted) return;
+    _userMoved = true;
+    if (_following) setState(() => _following = false);
   }
 
   void _onCameraIdle() {
@@ -136,12 +148,14 @@ class _RouteMapViewState extends State<RouteMapView> {
   }
 
   Future<void> _recenter() async {
+    _userMoved = false;
     setState(() => _following = true);
     _zoom ??= MapConfig.followZoom;
     await _moveToDriver();
   }
 
   Future<void> _overview() async {
+    _userMoved = false;
     setState(() => _following = false);
     _bearing = 0;
     await _fitCamera(includeDriver: true);
@@ -172,10 +186,22 @@ class _RouteMapViewState extends State<RouteMapView> {
       attributionEnabled: true,
       myLocationEnabled: false,
     );
-    if (!(widget.showCameraControls ?? widget.interactive)) return map;
+    // The map's height changes as banners above it come and go; refit then
+    // so the route (or the driver) stays framed instead of drifting off.
+    final sized = LayoutBuilder(
+      builder: (context, constraints) {
+        final size = constraints.biggest;
+        if (_lastSize != null && _lastSize != size) {
+          WidgetsBinding.instance.addPostFrameCallback((_) => _reframe());
+        }
+        _lastSize = size;
+        return map;
+      },
+    );
+    if (!(widget.showCameraControls ?? widget.interactive)) return sized;
     return Stack(
       children: [
-        Positioned.fill(child: map),
+        Positioned.fill(child: sized),
         Positioned(
           right: widget.controlsPadding.right,
           bottom: widget.controlsPadding.bottom,
@@ -384,12 +410,19 @@ class _RouteMapViewState extends State<RouteMapView> {
 
     if (!mounted) return;
     setState(() => _styleReady = true);
+    await _reframe(animate: false);
+    widget.onMapReady?.call(c);
+  }
+
+  /// Frames the driver when following one, otherwise the route (and the
+  /// driver, when known). Leaves the camera alone after a gesture.
+  Future<void> _reframe({bool animate = true}) async {
+    if (!_styleReady || _userMoved || !mounted) return;
     if (_following && widget.driver != null) {
       await _moveToDriver();
     } else {
-      await _fitCamera();
+      await _fitCamera(includeDriver: true, animate: animate);
     }
-    widget.onMapReady?.call(c);
   }
 
   Future<void> _addDriverImages(MapLibreMapController c) async {
@@ -417,7 +450,10 @@ class _RouteMapViewState extends State<RouteMapView> {
     await _fitCamera();
   }
 
-  Future<void> _fitCamera({bool includeDriver = false}) async {
+  Future<void> _fitCamera({
+    bool includeDriver = false,
+    bool animate = true,
+  }) async {
     final c = _controller;
     final d = widget.driver;
     final bounds = includeDriver && d != null
@@ -428,25 +464,30 @@ class _RouteMapViewState extends State<RouteMapView> {
         : _data.bounds;
     if (c == null || bounds == null) return;
     final p = widget.fitPadding;
-    await c.animateCamera(
-      CameraUpdate.newLatLngBounds(
-        LatLngBounds(
-          southwest: LatLng(
-            bounds.southWest.latitude,
-            bounds.southWest.longitude,
-          ),
-          northeast: LatLng(
-            bounds.northEast.latitude,
-            bounds.northEast.longitude,
-          ),
+    final update = CameraUpdate.newLatLngBounds(
+      LatLngBounds(
+        southwest: LatLng(
+          bounds.southWest.latitude,
+          bounds.southWest.longitude,
         ),
-        left: p,
-        top: p,
-        right: p,
-        bottom: p,
+        northeast: LatLng(
+          bounds.northEast.latitude,
+          bounds.northEast.longitude,
+        ),
       ),
-      duration: const Duration(milliseconds: 500),
+      left: p,
+      top: p,
+      right: p,
+      bottom: p,
     );
+    if (animate) {
+      await c.animateCamera(
+        update,
+        duration: const Duration(milliseconds: 500),
+      );
+    } else {
+      await c.moveCamera(update);
+    }
   }
 }
 

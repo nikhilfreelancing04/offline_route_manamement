@@ -66,12 +66,19 @@ class GeolocatorLocationSource implements LocationSource {
 
   @override
   Future<LocationFix?> lastKnown() async {
-    try {
-      final p = await Geolocator.getLastKnownPosition();
-      return p == null ? null : _toFix(p);
-    } on Exception {
-      return null;
+    // The fused provider often has no cached fix after a reboot or when
+    // nothing used it recently; Android's own LocationManager usually does.
+    for (final force in const [false, true]) {
+      try {
+        final p = await Geolocator.getLastKnownPosition(
+          forceAndroidLocationManager: force,
+        );
+        if (p != null) return _toFix(p);
+      } on Exception {
+        // Try the next provider.
+      }
     }
+    return null;
   }
 
   static LocationFix _toFix(Position p) => LocationFix(
