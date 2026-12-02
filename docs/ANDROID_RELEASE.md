@@ -29,7 +29,7 @@ Use forward slashes in `storeFile`. Never commit `key.properties` or the
 `.jks` file.
 
 Without `key.properties` the release build still works but is signed with
-the debug key; Gradle prints a warning. A debug-signed APK is fine for
+the debug key; Gradle prints a warning (visible with `flutter build apk --release -v`). A debug-signed APK is fine for
 testing on your own phone, but cannot go to Google Play and cannot be
 installed over a properly signed build (uninstall first).
 
