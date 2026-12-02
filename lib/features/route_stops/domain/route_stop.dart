@@ -17,6 +17,10 @@ enum StopCategory {
 
 enum VerificationStatus {
   unverified('unverified'),
+
+  /// Located from a public map (OpenStreetMap), not checked on the ground.
+  /// Usable only on routes in test mode.
+  mapSourced('map_sourced'),
   verified('verified');
 
   const VerificationStatus(this.jsonValue);

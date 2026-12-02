@@ -88,7 +88,7 @@ class RouteMapData {
               ? stop.name
               : '${stop.sequence}. ${stop.name}',
           'category': stop.category.jsonValue,
-          'verified': stop.isVerified,
+          'verified': bundle.isStopUsable(stop),
           'on_corridor': placement?.onCorridor ?? false,
           'mandatory': stop.mandatory,
         }),

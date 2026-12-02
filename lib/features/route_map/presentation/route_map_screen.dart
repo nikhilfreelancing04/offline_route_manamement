@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../navigation/presentation/navigation_providers.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/domain/route_stop.dart';
 import '../../route_stops/presentation/route_providers.dart';
@@ -28,7 +29,13 @@ class RouteMapScreen extends ConsumerWidget {
                 children: [
                   Positioned.fill(
                     child: ref.watch(mapRenderingEnabledProvider)
-                        ? RouteMapView(bundle: bundle)
+                        ? RouteMapView(
+                            bundle: bundle,
+                            driverPosition: ref
+                                .watch(livePositionProvider)
+                                .value
+                                ?.point,
+                          )
                         : const SizedBox.shrink(),
                   ),
                   Positioned(

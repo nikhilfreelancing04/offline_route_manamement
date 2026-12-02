@@ -4,6 +4,7 @@ import 'package:driver_navigation_app/app.dart';
 import 'package:driver_navigation_app/core/database/app_database.dart';
 import 'package:driver_navigation_app/features/journeys/data/journey_repository.dart';
 import 'package:driver_navigation_app/features/journeys/presentation/journey_providers.dart';
+import 'package:driver_navigation_app/features/navigation/presentation/navigation_providers.dart';
 import 'package:driver_navigation_app/features/offline_maps/presentation/offline_map_providers.dart';
 import 'package:driver_navigation_app/features/route_map/presentation/map_providers.dart';
 import 'package:driver_navigation_app/features/route_stops/data/route_repository.dart';
@@ -13,6 +14,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../support/fake_location_source.dart';
 import '../../support/fake_offline_tile_store.dart';
 import '../../support/fake_stop_notifier.dart';
 
@@ -51,6 +53,7 @@ void main() {
           offlineTileStoreProvider.overrideWithValue(FakeOfflineTileStore()),
           deviceStorageProvider.overrideWithValue(FakeDeviceStorage()),
           stopNotifierProvider.overrideWithValue(FakeStopNotifier()),
+          locationSourceProvider.overrideWithValue(FakeLocationSource()),
           journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
         ],
         child: const DriverNavigationApp(),
@@ -61,6 +64,8 @@ void main() {
 
     expect(find.text('Baner to Khed Shivapur'), findsOneWidget);
     expect(find.text('Journey in progress'), findsNothing);
+    // Location permission is asked as soon as the app opens.
+    expect(find.text('Allowed'), findsOneWidget);
 
     await tester.tap(find.text('Journey history'));
     await tester.runAsync(() => Future<void>.delayed(Duration.zero));

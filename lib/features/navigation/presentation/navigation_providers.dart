@@ -29,6 +29,21 @@ final devicePowerProvider = Provider<DevicePower>(
   (ref) => const PlatformDevicePower(),
 );
 
+/// Location permission, requested when the app opens so the driver sees
+/// the prompt before a journey. Refresh it after changing settings.
+final locationAccessProvider = FutureProvider.autoDispose<LocationAccess>(
+  (ref) => ref.watch(locationSourceProvider).requestAccess(),
+);
+
+/// The phone's live position while a map screen is open (no journey).
+final livePositionProvider = StreamProvider.autoDispose<LocationFix>((
+  ref,
+) async* {
+  final access = await ref.watch(locationAccessProvider.future);
+  if (access != LocationAccess.granted) return;
+  yield* ref.watch(locationSourceProvider).fixes();
+});
+
 /// Mock-location apps are accepted only in debug builds, for desk testing.
 final allowMockLocationProvider = Provider<bool>((ref) => kDebugMode);
 

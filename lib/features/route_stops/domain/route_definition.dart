@@ -52,6 +52,8 @@ class RouteDefinition {
     required this.approved,
     required this.approvedBy,
     required this.approvedAt,
+    this.testMode = false,
+    this.testModeNote,
   });
 
   final int schemaVersion;
@@ -73,4 +75,10 @@ class RouteDefinition {
   final bool approved;
   final String? approvedBy;
   final DateTime? approvedAt;
+
+  /// Field testing with data that is not company-approved: a route from a
+  /// routing service and stops located from a public map. The app shows a
+  /// TEST DATA warning throughout and must never ship with this on.
+  final bool testMode;
+  final String? testModeNote;
 }

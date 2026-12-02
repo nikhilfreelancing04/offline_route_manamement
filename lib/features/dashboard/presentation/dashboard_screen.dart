@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/test_data_banner.dart';
+import '../../../core/gps/location_fix.dart';
 import '../../journeys/presentation/journey_providers.dart';
+import '../../navigation/presentation/navigation_providers.dart';
 import '../../offline_maps/presentation/offline_map_providers.dart';
 import '../../offline_maps/presentation/offline_map_screen.dart';
 import '../../route_stops/domain/journey_readiness.dart';
@@ -45,6 +48,13 @@ class _DashboardBody extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        if (def.testMode) ...[
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: TestDataBanner(note: def.testModeNote),
+          ),
+          const SizedBox(height: 8),
+        ],
         Card(
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -119,8 +129,22 @@ class _DashboardBody extends ConsumerWidget {
               child: _StatusTile(
                 icon: Icons.gps_not_fixed,
                 label: 'GPS',
-                value: 'Tap to check',
-                onTap: () => context.push('/gps-check'),
+                value: switch (ref.watch(locationAccessProvider)) {
+                  AsyncData(value: LocationAccess.granted) => 'Allowed',
+                  AsyncData(value: LocationAccess.denied) => 'Tap to allow',
+                  AsyncData(value: LocationAccess.deniedForever) =>
+                    'Blocked: tap',
+                  AsyncData(value: LocationAccess.serviceDisabled) =>
+                    'Location off',
+                  AsyncData(value: LocationAccess.approximateOnly) =>
+                    'Precise needed',
+                  AsyncError() => 'Unavailable',
+                  _ => 'Checking…',
+                },
+                onTap: () async {
+                  await context.push('/gps-check');
+                  ref.invalidate(locationAccessProvider);
+                },
               ),
             ),
           ],

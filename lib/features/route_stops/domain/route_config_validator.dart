@@ -44,7 +44,16 @@ class RouteConfigValidator {
         ),
       );
     }
-    if (!route.approved) {
+    if (route.testMode) {
+      issues.add(
+        ConfigIssue.warning(
+          routeFile,
+          'test_mode',
+          'TEST MODE: route and map-sourced stops are not company-approved. '
+              'Turn test_mode off before release.',
+        ),
+      );
+    } else if (!route.approved) {
       issues.add(
         ConfigIssue.warning(
           routeFile,

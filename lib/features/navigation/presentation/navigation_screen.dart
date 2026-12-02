@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/gps/location_fix.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/test_data_banner.dart';
 import '../../route_map/presentation/map_providers.dart';
 import '../../route_map/presentation/route_map_view.dart';
 import '../../route_stops/domain/route_bundle.dart';
@@ -139,6 +140,8 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
             )
           : Column(
               children: [
+                if (widget.bundle.definition.testMode)
+                  TestDataBanner(note: widget.bundle.definition.testModeNote),
                 _Banner(state: state),
                 if (state.notificationsAllowed == false)
                   const _InfoStrip(

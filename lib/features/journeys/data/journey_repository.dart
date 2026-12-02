@@ -64,7 +64,9 @@ class JourneyRepository {
       for (final stop in bundle.stops) {
         index++;
         final placement = bundle.placements[stop.id];
-        if (!stop.isNavigable || placement == null || !placement.onCorridor) {
+        if (!bundle.isStopUsable(stop) ||
+            placement == null ||
+            !placement.onCorridor) {
           continue;
         }
         await db

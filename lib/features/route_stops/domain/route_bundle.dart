@@ -52,7 +52,15 @@ class RouteBundle {
   /// Route length from geometry; null until geometry exists.
   double? get distanceMeters => polyline?.lengthMeters;
 
-  int get verifiedStopCount => stops.where((s) => s.isNavigable).length;
+  /// Stops that may drive alerts: verified, or located from a public map
+  /// while the route is in test mode.
+  bool isStopUsable(RouteStop s) =>
+      s.navigationPoint != null &&
+      (s.isVerified ||
+          (definition.testMode &&
+              s.verificationStatus == VerificationStatus.mapSourced));
+
+  int get verifiedStopCount => stops.where(isStopUsable).length;
 
   /// Along-route distance between consecutive placed stops, keyed by the
   /// later stop's id. Only where both stops have placements.

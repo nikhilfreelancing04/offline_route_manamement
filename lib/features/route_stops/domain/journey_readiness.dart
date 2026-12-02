@@ -28,11 +28,13 @@ class JourneyReadiness {
     final mandatory = bundle.stops.where((s) => s.mandatory).toList();
     final missingMandatory = mandatory.where((s) {
       final placement = bundle.placements[s.id];
-      return !s.isNavigable || placement == null || !placement.onCorridor;
+      return !bundle.isStopUsable(s) ||
+          placement == null ||
+          !placement.onCorridor;
     }).toList();
     final alertable = bundle.stops.where((s) {
       final p = bundle.placements[s.id];
-      return s.isNavigable &&
+      return bundle.isStopUsable(s) &&
           s.notificationEnabled &&
           p != null &&
           p.onCorridor;
@@ -53,10 +55,12 @@ class JourneyReadiness {
       ),
       ReadinessItem(
         ReadinessCheck.routeApproved,
-        passed: bundle.definition.approved,
+        passed: bundle.definition.approved || bundle.definition.testMode,
         detail: bundle.definition.approved
             ? null
-            : 'Set "approved": true once the geometry is confirmed',
+            : (bundle.definition.testMode
+                  ? 'TEST MODE: route not company-approved'
+                  : 'Set "approved": true once the geometry is confirmed'),
       ),
       ReadinessItem(
         ReadinessCheck.mandatoryStops,

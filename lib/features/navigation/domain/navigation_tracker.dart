@@ -141,7 +141,9 @@ class NavigationTracker {
     final result = <UpcomingStop>[];
     for (final stop in bundle.stops) {
       final placement = bundle.placements[stop.id];
-      if (placement == null || !placement.onCorridor || !stop.isNavigable) {
+      if (placement == null ||
+          !placement.onCorridor ||
+          !bundle.isStopUsable(stop)) {
         continue;
       }
       final along = placement.chainageMeters - driverChainage;
