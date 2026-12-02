@@ -26,7 +26,7 @@ void main() {
         .loadAll();
     final data = RouteMapData.fromBundle(result.routes.single);
     expect(data.hasGeometry, isTrue);
-    expect(data.placedStopCount, 5);
+    expect(data.placedStopCount, 7);
   });
 
   test(

@@ -103,8 +103,8 @@ void main() {
     await tester.tap(find.text('Route details'));
     await tester.pumpAndSettle();
     expect(find.text('IndianOil – Ambegaon'), findsOneWidget);
-    expect(find.text('Map data'), findsNWidgets(5));
-    expect(find.text('Unverified'), findsNWidgets(2));
+    expect(find.text('Map data'), findsNWidgets(7));
+    expect(find.text('Unverified'), findsNothing);
 
     await tester.tap(
       find.textContaining('Tap to open the full map'),
@@ -113,9 +113,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Route map'), findsOneWidget);
     expect(find.textContaining('Route line not supplied yet'), findsNothing);
-    expect(
-      find.textContaining('2 stop(s) have no coordinates'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('have no coordinates'), findsNothing);
   });
 }

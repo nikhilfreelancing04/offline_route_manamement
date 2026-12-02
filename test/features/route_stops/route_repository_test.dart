@@ -106,19 +106,10 @@ void main() {
           expect(s.verificationStatus, VerificationStatus.mapSourced);
           expect(
             s.description,
-            matches(RegExp('OpenStreetMap|locator')),
+            matches(RegExp('OpenStreetMap|locator|supplied by Nikhil')),
             reason: '${s.name} must name the source of its coordinates',
           );
         }
-        // Stops not found in public data stay without coordinates.
-        expect(
-          bundle.stops.where((s) => s.location == null).map((s) => s.id),
-          containsAll([
-            'stop_shivray_food_mall',
-            'stop_maharashtra_food_flavours',
-          ]),
-        );
-
         // Journeys run only because of test mode.
         final readiness = JourneyReadiness.evaluate(bundle);
         expect(readiness.canStartJourney, isTrue);
