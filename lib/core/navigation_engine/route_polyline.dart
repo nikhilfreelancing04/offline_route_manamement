@@ -98,6 +98,36 @@ class RoutePolyline {
     return _lerp(points[i], points[i + 1], t);
   }
 
+  /// Direction of travel at [chainageMeters], degrees 0..360.
+  double bearingAt(double chainageMeters) {
+    final c = chainageMeters.clamp(0.0, lengthMeters);
+    var i = 0;
+    while (i < points.length - 2 && cumulativeMeters[i + 1] <= c) {
+      i++;
+    }
+    // Skip zero-length segments so a duplicated vertex has a direction.
+    var j = i + 1;
+    while (j < points.length - 1 && points[j] == points[i]) {
+      j++;
+    }
+    return GeoMath.bearingDegrees(points[i], points[j]);
+  }
+
+  /// The line from the origin up to [chainageMeters], for drawing the part
+  /// already driven. Empty when [chainageMeters] is at or before the start.
+  List<GeoPoint> pointsUpTo(double chainageMeters) {
+    if (chainageMeters <= 0) return const [];
+    final c = chainageMeters.clamp(0.0, lengthMeters);
+    final out = <GeoPoint>[points.first];
+    var i = 1;
+    while (i < points.length && cumulativeMeters[i] < c) {
+      out.add(points[i]);
+      i++;
+    }
+    out.add(pointAt(c));
+    return out;
+  }
+
   /// Projects [p] onto segment [i] (points[i] → points[i + 1]).
   PolylineProjection projectOnSegment(GeoPoint p, int i) =>
       _projectOnSegment(p, i);

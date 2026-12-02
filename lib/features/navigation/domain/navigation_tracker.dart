@@ -31,9 +31,14 @@ class NavigationSnapshot {
     this.upcoming = const [],
     this.speedMps,
     this.lastRawAccuracyMeters,
+    this.lastRawFix,
   });
 
   final GpsState gps;
+
+  /// The most recent fix, accepted or not, so the map can still show
+  /// roughly where the phone is while the GPS is too coarse to follow.
+  final LocationFix? lastRawFix;
 
   /// Accuracy of the most recent fix, accepted or not, so the driver can
   /// see when positions arrive but are too coarse (indoors).
@@ -101,6 +106,7 @@ class NavigationTracker {
         progress: _snapshot.progress,
         upcoming: _snapshot.upcoming,
         lastRawAccuracyMeters: fix.accuracyMeters,
+        lastRawFix: fix,
       );
       return _snapshot;
     }
@@ -117,6 +123,7 @@ class NavigationTracker {
       upcoming: upcomingStops(progress.chainageMeters),
       speedMps: trustSpeed ? fix.speedMps : null,
       lastRawAccuracyMeters: fix.accuracyMeters,
+      lastRawFix: fix,
     );
     return _snapshot;
   }
@@ -133,6 +140,7 @@ class NavigationTracker {
         upcoming: _snapshot.upcoming,
         speedMps: gps == GpsState.good ? _snapshot.speedMps : null,
         lastRawAccuracyMeters: _snapshot.lastRawAccuracyMeters,
+        lastRawFix: _snapshot.lastRawFix,
       );
     }
     return _snapshot;

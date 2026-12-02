@@ -44,6 +44,17 @@ final livePositionProvider = StreamProvider.autoDispose<LocationFix>((
   yield* ref.watch(locationSourceProvider).fixes();
 });
 
+/// The phone's cached position, shown in grey until a live fix arrives.
+/// Only checks permission (never prompts), so it can sit beside a screen
+/// that asks for it.
+final lastKnownPositionProvider = FutureProvider.autoDispose<LocationFix?>((
+  ref,
+) async {
+  final source = ref.watch(locationSourceProvider);
+  if (await source.checkAccess() != LocationAccess.granted) return null;
+  return source.lastKnown();
+});
+
 /// Mock-location apps are accepted only in debug builds, for desk testing.
 final allowMockLocationProvider = Provider<bool>((ref) => kDebugMode);
 

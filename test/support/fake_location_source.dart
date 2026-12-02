@@ -35,6 +35,11 @@ class FakeLocationSource implements LocationSource {
     return controller.stream;
   }
 
+  LocationFix? lastKnownFix;
+
+  @override
+  Future<LocationFix?> lastKnown() async => lastKnownFix;
+
   @override
   Future<void> openAppSettings() async => settingsOpened++;
 

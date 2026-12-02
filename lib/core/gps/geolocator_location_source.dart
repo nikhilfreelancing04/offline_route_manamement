@@ -47,33 +47,42 @@ class GeolocatorLocationSource implements LocationSource {
     bool keepRunningInBackground = false,
     String notificationTitle = 'Journey active',
     String notificationText = 'Following the route',
-  }) =>
-      Geolocator.getPositionStream(
-        locationSettings: AndroidSettings(
-          accuracy: LocationAccuracy.bestForNavigation,
-          intervalDuration: const Duration(seconds: 1),
-          distanceFilter: 0,
-          foregroundNotificationConfig: keepRunningInBackground
-              ? ForegroundNotificationConfig(
-                  notificationTitle: notificationTitle,
-                  notificationText: notificationText,
-                  notificationChannelName: 'Journey tracking',
-                  enableWakeLock: true,
-                  setOngoing: true,
-                )
-              : null,
-        ),
-      ).map(
-        (p) => LocationFix(
-          point: GeoPoint(p.latitude, p.longitude),
-          time: p.timestamp,
-          accuracyMeters: p.accuracy,
-          speedMps: p.speed >= 0 ? p.speed : null,
-          speedAccuracyMps: p.speedAccuracy > 0 ? p.speedAccuracy : null,
-          headingDegrees: p.heading >= 0 ? p.heading : null,
-          isMocked: p.isMocked,
-        ),
-      );
+  }) => Geolocator.getPositionStream(
+    locationSettings: AndroidSettings(
+      accuracy: LocationAccuracy.bestForNavigation,
+      intervalDuration: const Duration(seconds: 1),
+      distanceFilter: 0,
+      foregroundNotificationConfig: keepRunningInBackground
+          ? ForegroundNotificationConfig(
+              notificationTitle: notificationTitle,
+              notificationText: notificationText,
+              notificationChannelName: 'Journey tracking',
+              enableWakeLock: true,
+              setOngoing: true,
+            )
+          : null,
+    ),
+  ).map(_toFix);
+
+  @override
+  Future<LocationFix?> lastKnown() async {
+    try {
+      final p = await Geolocator.getLastKnownPosition();
+      return p == null ? null : _toFix(p);
+    } on Exception {
+      return null;
+    }
+  }
+
+  static LocationFix _toFix(Position p) => LocationFix(
+    point: GeoPoint(p.latitude, p.longitude),
+    time: p.timestamp,
+    accuracyMeters: p.accuracy,
+    speedMps: p.speed >= 0 ? p.speed : null,
+    speedAccuracyMps: p.speedAccuracy > 0 ? p.speedAccuracy : null,
+    headingDegrees: p.heading >= 0 ? p.heading : null,
+    isMocked: p.isMocked,
+  );
 
   @override
   Future<void> openAppSettings() => Geolocator.openAppSettings();

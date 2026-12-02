@@ -10,6 +10,7 @@ import '../../route_map/presentation/map_providers.dart';
 import '../../route_map/presentation/route_map_view.dart';
 import '../../route_stops/domain/route_bundle.dart';
 import '../../route_stops/presentation/route_providers.dart';
+import '../domain/driver_marker_for.dart';
 import '../domain/navigation_tracker.dart';
 import 'navigation_providers.dart';
 import 'widgets/location_access_card.dart';
@@ -114,6 +115,12 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
           ),
         );
     });
+    // Permission granted from this screen: read the cached position again.
+    ref.listen(provider.select((s) => s.access), (previous, access) {
+      if (access == LocationAccess.granted && previous != access) {
+        ref.invalidate(lastKnownPositionProvider);
+      }
+    });
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
     final snap = state.snapshot;
@@ -180,12 +187,17 @@ class _NavigationViewState extends ConsumerState<_NavigationView> {
                   child: renderMap
                       ? RouteMapView(
                           bundle: widget.bundle,
-                          driverPosition: progress == null
-                              ? null
-                              : (progress.isOffRoute
-                                    ? snap.lastFix?.point
-                                    : progress.snappedPoint),
+                          driver: driverMarkerFor(
+                            snap,
+                            route: widget.bundle.polyline,
+                            lastKnown: ref
+                                .watch(lastKnownPositionProvider)
+                                .value,
+                            now: ref.watch(clockProvider)(),
+                          ),
+                          travelledMeters: progress?.chainageMeters,
                           followDriver: true,
+                          rotateWithHeading: true,
                         )
                       : const ColoredBox(color: Color(0xFFE0E0E0)),
                 ),

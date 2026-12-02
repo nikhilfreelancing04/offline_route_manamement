@@ -19,6 +19,10 @@ abstract interface class LocationSource {
     String notificationText = 'Following the route',
   });
 
+  /// The phone's cached last position, without waiting for the GPS. Used
+  /// only to show roughly where the phone is; never for route progress.
+  Future<LocationFix?> lastKnown();
+
   Future<void> openAppSettings();
   Future<void> openLocationSettings();
 }
