@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/gps/location_filter.dart';
 import '../../../core/gps/location_fix.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/test_data_banner.dart';
@@ -219,11 +220,23 @@ class _Banner extends StatelessWidget {
         'Navigation problem',
         state.error,
       ),
+      _
+          when snap.gps == GpsState.weak &&
+              snap.lastRejection == FixRejection.inaccurate =>
+        (
+          Colors.amber.shade100,
+          Icons.gps_not_fixed,
+          'GPS too inaccurate',
+          'Accuracy ±${snap.lastRawAccuracyMeters?.round() ?? '?'} m, needs '
+              'better than 50 m. Go outdoors or near a window. Alerts pause '
+              'until then.',
+        ),
       _ when snap.gps == GpsState.weak => (
         Colors.amber.shade100,
         Icons.gps_off,
-        'GPS signal weak',
-        'Position is not updating. Alerts pause until GPS returns.',
+        'No GPS signal',
+        'No position received. Indoors this is normal; go outdoors. '
+            'Alerts pause until GPS returns.',
       ),
       _ when progress == null => (
         theme.colorScheme.surfaceContainerHighest,
@@ -260,25 +273,39 @@ class _Banner extends StatelessWidget {
       ),
     };
 
+    // Light status colours (amber, green) need dark text in dark mode too.
+    final fg = bg.computeLuminance() > 0.5
+        ? Colors.black87
+        : theme.colorScheme.onSurface;
     return Material(
       color: bg,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Row(
-          children: [
-            Icon(icon, size: 32),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: theme.textTheme.titleMedium),
-                  if (detail != null)
-                    Text(detail, style: theme.textTheme.bodyMedium),
-                ],
+      textStyle: TextStyle(color: fg),
+      child: IconTheme(
+        data: IconThemeData(color: fg),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Row(
+            children: [
+              Icon(icon, size: 32),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(color: fg),
+                    ),
+                    if (detail != null)
+                      Text(
+                        detail,
+                        style: theme.textTheme.bodyMedium?.copyWith(color: fg),
+                      ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -358,7 +385,11 @@ class _InfoStrip extends StatelessWidget {
     color: Colors.amber.shade100,
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Text(text, style: Theme.of(context).textTheme.bodySmall),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.bodySmall
+            ?.copyWith(color: Colors.black87),
+      ),
     ),
   );
 }
@@ -378,18 +409,41 @@ class _StopActionCard extends StatelessWidget {
   final String secondary;
   final VoidCallback onSecondary;
 
+  /// The app theme gives filled buttons full width; inside a row they must
+  /// size to their label.
+  static final _compact = FilledButton.styleFrom(
+    minimumSize: const Size(64, 40),
+    textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Material(
       color: theme.colorScheme.secondaryContainer,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: Text(title, style: theme.textTheme.titleSmall)),
-            TextButton(onPressed: onSecondary, child: Text(secondary)),
-            FilledButton(onPressed: onAction, child: Text(action)),
+            Text(
+              title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: theme.colorScheme.onSecondaryContainer,
+              ),
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                TextButton(onPressed: onSecondary, child: Text(secondary)),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: _compact,
+                  onPressed: onAction,
+                  child: Text(action),
+                ),
+              ],
+            ),
           ],
         ),
       ),

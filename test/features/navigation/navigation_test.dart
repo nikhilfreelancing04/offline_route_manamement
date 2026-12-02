@@ -239,11 +239,36 @@ void main() {
     testWidgets('warns when battery optimisation may stop tracking', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(720, 1600);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
       power.ignoring = false;
       await pump(tester);
       expect(find.textContaining('Battery saver'), findsOneWidget);
+      // Regression: full-width theme buttons squeezed the text to one
+      // letter per line.
+      expect(
+        tester.getSize(find.textContaining('Battery saver')).width,
+        greaterThan(200),
+      );
+      expect(find.text('Finding your position…'), findsOneWidget);
+      expect(find.textContaining('no turn-by-turn'), findsOneWidget);
       await tester.tap(find.text('Fix'));
       expect(power.opened, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
+    testWidgets('explains why GPS is weak indoors', (tester) async {
+      var now = at(0);
+      final source = await pump(tester, clock: () => now);
+      now = at(1);
+      source.emit(fixAt(offset(1000, 0), 1, accuracy: 120));
+      await tester.pump();
+      await tester.pump();
+      now = at(35);
+      await tester.pump(const Duration(seconds: 6));
+      expect(find.text('GPS too inaccurate'), findsOneWidget);
+      expect(find.textContaining('±120 m'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });
 

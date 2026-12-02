@@ -164,6 +164,7 @@ class _DashboardBody extends ConsumerWidget {
                 '${Formatters.distance(open.distanceTravelledM)} driven',
               ),
               trailing: FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
                 onPressed: readiness.canStartJourney
                     ? () => context.push('/route/${def.routeId}/navigate')
                     : null,
