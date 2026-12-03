@@ -18,7 +18,7 @@ class LocalStopNotifier implements StopNotifier {
 
   /// Status-bar icon (white silhouette) and accent colour.
   static const _smallIcon = 'ic_stat_notify';
-  static const _accent = Color(0xFF1565C0);
+  static const _accent = Color(0xFF00B8D4);
 
   static final _stopChannel = AndroidNotificationChannel(
     'stop_alerts_v2',

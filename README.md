@@ -135,17 +135,18 @@ cannot be edited or deleted.
 
 ## App icon, splash and alert sounds
 
-- **App icon:** a white map pin standing on a road, on the brand blue (`#1565C0`).
-  - Android 8 and later use an adaptive icon, built from vector drawables (`ic_launcher_foreground` / `_background`).
-  - Android 13 themed icons use the monochrome layer.
-  - Android 7 uses PNG mipmaps.
+- **App icon:** the artwork in `tool/brand/source_icon.png`: a cyan pin, a navigation arrow and a road, on navy.
+  - `python3 tool/brand/icon_from_image.py android/app/src/main/res assets/branding` builds every size.
+  - Android 8 and later get an adaptive icon. The full artwork is the background layer, extended seamlessly to the edges.
+  - Android 7 gets square and round PNGs.
+  - The script also builds the in-app logo and a 512 px store icon.
 - **Notifications:** the status-bar icon is `ic_stat_notify`.
-- **Splash:** Android 12 and later use the system splash (`values-v31`); earlier versions use `launch_background.xml`.
+- **Splash:** the icon on navy (`#00103F`). Android 12 and later use the system splash (`values-v31`); earlier versions use `launch_background.xml`.
 - **Alert sounds:** the sounds are synthesised by the project itself, so there are no licensing issues.
   - `res/raw/stop_chime.wav` plays for stop alerts (a rising three-note chime).
   - `res/raw/journey_warning.wav` plays for GPS and off-route warnings.
 - **Notification channels:** Android fixes a channel's sound when the channel is first created. The channels are therefore `stop_alerts_v2` and `system_alerts_v2`, and the app deletes the old channels when it starts.
-- **Regenerating:** run `python3 tool/brand/icon.py android/app/src/main/res assets/branding` and `python3 tool/brand/sounds.py android/app/src/main/res/raw`. Both scripts need Pillow and NumPy.
+- **Regenerating the sounds:** run `python3 tool/brand/sounds.py android/app/src/main/res/raw`. This needs NumPy; the icon script needs Pillow.
 
 ## Project layout
 

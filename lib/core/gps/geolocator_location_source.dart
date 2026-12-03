@@ -61,7 +61,7 @@ class GeolocatorLocationSource implements LocationSource {
               enableWakeLock: true,
               setOngoing: true,
               notificationIcon: const AndroidResource(name: 'ic_stat_notify'),
-              color: const Color(0xFF1565C0),
+              color: const Color(0xFF00B8D4),
             )
           : null,
     ),
