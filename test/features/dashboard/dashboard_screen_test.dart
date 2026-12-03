@@ -110,10 +110,10 @@ void main() {
     await tester.tap(find.text('New route'));
     await tester.pumpAndSettle();
     expect(find.text('Tap the map where the route starts.'), findsOneWidget);
-    final next = tester.widget<TextButton>(
+    final next = tester.widget<FilledButton>(
       find.ancestor(
-        of: find.text('Next'),
-        matching: find.byWidgetPredicate((w) => w is TextButton),
+        of: find.text('Next: add stops'),
+        matching: find.byWidgetPredicate((w) => w is FilledButton),
       ),
     );
     expect(next.onPressed, isNull);
