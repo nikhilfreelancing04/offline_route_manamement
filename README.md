@@ -133,6 +133,20 @@ parser, validator and readiness checks apply. A driver route is marked
 stops alert only on the driver's own routes. A route with an open journey
 cannot be edited or deleted.
 
+## App icon, splash and alert sounds
+
+- **App icon:** a white map pin standing on a road, on the brand blue (`#1565C0`).
+  - Android 8 and later use an adaptive icon, built from vector drawables (`ic_launcher_foreground` / `_background`).
+  - Android 13 themed icons use the monochrome layer.
+  - Android 7 uses PNG mipmaps.
+- **Notifications:** the status-bar icon is `ic_stat_notify`.
+- **Splash:** Android 12 and later use the system splash (`values-v31`); earlier versions use `launch_background.xml`.
+- **Alert sounds:** the sounds are synthesised by the project itself, so there are no licensing issues.
+  - `res/raw/stop_chime.wav` plays for stop alerts (a rising three-note chime).
+  - `res/raw/journey_warning.wav` plays for GPS and off-route warnings.
+- **Notification channels:** Android fixes a channel's sound when the channel is first created. The channels are therefore `stop_alerts_v2` and `system_alerts_v2`, and the app deletes the old channels when it starts.
+- **Regenerating:** run `python3 tool/brand/icon.py android/app/src/main/res assets/branding` and `python3 tool/brand/sounds.py android/app/src/main/res/raw`. Both scripts need Pillow and NumPy.
+
 ## Project layout
 
 ```

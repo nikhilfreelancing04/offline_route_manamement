@@ -1,4 +1,5 @@
 import 'package:geolocator/geolocator.dart';
+import 'package:material_ui/material_ui.dart' show Color;
 
 import '../navigation_engine/geo_point.dart';
 import 'location_fix.dart';
@@ -59,6 +60,8 @@ class GeolocatorLocationSource implements LocationSource {
               notificationChannelName: 'Journey tracking',
               enableWakeLock: true,
               setOngoing: true,
+              notificationIcon: const AndroidResource(name: 'ic_stat_notify'),
+              color: const Color(0xFF1565C0),
             )
           : null,
     ),
