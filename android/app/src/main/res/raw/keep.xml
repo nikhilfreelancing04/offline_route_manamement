@@ -2,4 +2,4 @@
 <!-- Referenced only by name from Dart (notifications), so the release
      build's resource shrinker must keep them. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@drawable/ic_stat_notify,@drawable/ic_launcher_foreground,@raw/stop_chime,@raw/journey_warning" />
+    tools:keep="@drawable/ic_stat_notify,@raw/stop_chime,@raw/journey_warning" />

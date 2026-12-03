@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Splash before Flutter draws (Android 7–11): the app icon centred. -->
+<!-- Splash before Flutter draws (Android 7–11): the app icon on its navy. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="?android:colorBackground" />
+    <item android:drawable="@color/splash_background" />
     <item>
         <bitmap android:gravity="center" android:src="@mipmap/ic_launcher" />
     </item>
