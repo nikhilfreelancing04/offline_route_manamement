@@ -7,8 +7,8 @@ export 'tables.dart';
 
 part 'app_database.g.dart';
 
-/// Local journey database. Holds only data that changes during use; static
-/// route and stop definitions stay in the JSON assets.
+/// Local database: journeys, offline map regions, routes the driver created
+/// on the phone and small settings. Company routes stay in the JSON assets.
 @DriftDatabase(
   tables: [
     Journeys,
@@ -17,6 +17,8 @@ part 'app_database.g.dart';
     StopEvents,
     PositionLog,
     OfflineRegions,
+    CustomRoutes,
+    AppSettings,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -26,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   factory AppDatabase.open() => AppDatabase(driftDatabase(name: 'driver_nav'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -41,6 +43,12 @@ class AppDatabase extends _$AppDatabase {
         'CREATE INDEX position_log_journey_time '
         'ON position_log (journey_id, recorded_at)',
       );
+    },
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(customRoutes);
+        await m.createTable(appSettings);
+      }
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
@@ -61,6 +69,20 @@ class AppDatabase extends _$AppDatabase {
     final inserted = await into(notificationEvents)
         .insertReturningOrNull(event, mode: InsertMode.insertOrIgnore);
     return inserted != null;
+  }
+
+  Future<String?> setting(String key) async => (await (select(
+    appSettings,
+  )..where((s) => s.key.equals(key))).getSingleOrNull())?.value;
+
+  Future<void> setSetting(String key, String? value) async {
+    if (value == null) {
+      await (delete(appSettings)..where((s) => s.key.equals(key))).go();
+    } else {
+      await into(appSettings).insertOnConflictUpdate(
+        AppSettingsCompanion.insert(key: key, value: value),
+      );
+    }
   }
 
   /// Deletes position log rows older than [maxAge].

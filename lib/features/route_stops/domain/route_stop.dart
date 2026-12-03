@@ -21,6 +21,10 @@ enum VerificationStatus {
   /// Located from a public map (OpenStreetMap), not checked on the ground.
   /// Usable only on routes in test mode.
   mapSourced('map_sourced'),
+
+  /// Placed on the map by the driver on a route they created on the phone.
+  /// Usable only on such routes.
+  driverPlaced('driver_placed'),
   verified('verified');
 
   const VerificationStatus(this.jsonValue);

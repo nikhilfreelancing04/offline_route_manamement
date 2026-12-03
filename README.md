@@ -111,6 +111,28 @@ to see each stop's distance along the route and distance from the route line.
 Radius limits: notification 200–5,000 m (default 1,000), arrival 20–500 m
 (default 100), and arrival must be smaller than notification.
 
+## Driver-created routes
+
+Drivers can make their own routes on the phone (Dashboard → Change →
+New route):
+
+1. Tap the map for the start and the destination, and optionally for points
+   the route must pass through.
+2. The road route is calculated once with OSRM. This needs internet, and the
+   app uses the public demo server at `MapConfig.routingUrl`. Use your own
+   OSRM server for a fleet. The line is saved on the phone, so journeys,
+   stop alerts and the offline map work without internet afterwards.
+3. Tap the map to add stops: set the name, type, whether the stop is
+   mandatory, and the alert distance. A stop more than 150 m from the line
+   cannot alert. The form shows the distance and offers "Move onto the route".
+
+These routes are stored in the local database (`custom_routes`). The app
+serves them as the same JSON files that bundled routes use, so the same
+parser, validator and readiness checks apply. A driver route is marked
+`created_by_driver`, and its stops are marked `driver_placed`. Driver-placed
+stops alert only on the driver's own routes. A route with an open journey
+cannot be edited or deleted.
+
 ## Project layout
 
 ```
@@ -124,8 +146,9 @@ test/          unit, database and widget tests (synthetic geometry only)
 tool/          data validator and geometry converter
 ```
 
-## Local database (schema v1)
+## Local database (schema v2)
 
 `journeys`, `journey_stops`, `notification_events` (unique per journey, stop
 and type: the duplicate-alert guard), `stop_events`, `position_log`,
-`offline_regions`. At most one journey can be ACTIVE or PAUSED.
+`offline_regions`, `custom_routes` (driver-created routes) and `app_settings`
+(selected route, battery prompt). Version 1 databases are upgraded in place. At most one journey can be ACTIVE or PAUSED.

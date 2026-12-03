@@ -10,4 +10,9 @@ class FakeDevicePower implements DevicePower {
 
   @override
   Future<void> openBatterySettings() async => opened++;
+
+  int requested = 0;
+
+  @override
+  Future<void> requestExemption() async => requested++;
 }

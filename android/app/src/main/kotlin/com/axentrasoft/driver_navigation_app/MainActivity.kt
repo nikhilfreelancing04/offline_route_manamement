@@ -30,7 +30,7 @@ class MainActivity : FlutterActivity() {
                         result.success(pm.isIgnoringBatteryOptimizations(packageName))
                     }
                     // Opens the system list where the driver can exempt the
-                    // app. The app does not request the exemption itself.
+                    // app.
                     "openBatterySettings" -> {
                         result.success(openFirst(
                             Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
@@ -38,6 +38,18 @@ class MainActivity : FlutterActivity() {
                                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                                 Uri.fromParts("package", packageName, null),
                             ),
+                        ))
+                    }
+                    // Android's own "Let app always run in background?"
+                    // prompt. Falls back to the settings list when a phone
+                    // does not offer it.
+                    "requestIgnoreBatteryOptimizations" -> {
+                        result.success(openFirst(
+                            Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.fromParts("package", packageName, null),
+                            ),
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
                         ))
                     }
                     else -> result.notImplemented()

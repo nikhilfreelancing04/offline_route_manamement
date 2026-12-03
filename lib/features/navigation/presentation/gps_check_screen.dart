@@ -72,6 +72,8 @@ class _GpsCheckScreenState extends ConsumerState<GpsCheckScreen> {
                   'position stays on this phone.',
                   style: theme.textTheme.bodySmall,
                 ),
+                const SizedBox(height: 16),
+                const _BackgroundTile(),
               ],
             ),
     );
@@ -86,5 +88,40 @@ class _GpsCheckScreenState extends ConsumerState<GpsCheckScreen> {
       FixRejection.stale => 'GPS positions are delayed',
       FixRejection.impossibleJump => 'GPS position jumped',
     };
+  }
+}
+
+/// Whether Android lets tracking run with the screen off. Here rather than
+/// on the journey screen, so it never distracts while driving.
+class _BackgroundTile extends ConsumerWidget {
+  const _BackgroundTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final allowed = ref.watch(backgroundAllowedProvider).value;
+    return Card(
+      child: ListTile(
+        leading: Icon(
+          allowed == false ? Icons.battery_alert : Icons.battery_full,
+        ),
+        title: const Text('Background tracking'),
+        subtitle: Text(switch (allowed) {
+          true => 'Allowed: tracking continues with the screen off.',
+          false =>
+            'Battery saver may pause tracking with the screen off. On '
+                'Xiaomi phones also turn on Autostart for this app.',
+          null => 'Checking…',
+        }),
+        trailing: allowed == false
+            ? TextButton(
+                onPressed: () async {
+                  await ref.read(devicePowerProvider).requestExemption();
+                  ref.invalidate(backgroundAllowedProvider);
+                },
+                child: const Text('Allow'),
+              )
+            : null,
+      ),
+    );
   }
 }

@@ -23,7 +23,7 @@ final offlineMapServiceProvider = Provider<OfflineMapService>(
 );
 
 final mapPackageRepositoryProvider = Provider<MapPackageRepository>(
-  (ref) => MapPackageRepository(ref.watch(routeConfigSourceProvider)),
+  (ref) => MapPackageRepository(ref.watch(combinedRouteSourceProvider)),
 );
 
 /// The map package of a route, by route id.
