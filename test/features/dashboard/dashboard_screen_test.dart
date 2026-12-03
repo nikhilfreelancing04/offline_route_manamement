@@ -54,6 +54,7 @@ void main() {
           deviceStorageProvider.overrideWithValue(FakeDeviceStorage()),
           stopNotifierProvider.overrideWithValue(FakeStopNotifier()),
           locationSourceProvider.overrideWithValue(FakeLocationSource()),
+          appDatabaseProvider.overrideWithValue(db),
           journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
         ],
         child: const DriverNavigationApp(),
@@ -100,6 +101,28 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
 
+    // Routes list: pick a route or create one by tapping the map.
+    await tester.tap(find.text('Change'));
+    await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    await tester.pumpAndSettle();
+    expect(find.text('Routes'), findsOneWidget);
+    expect(find.textContaining('Test route'), findsOneWidget);
+    await tester.tap(find.text('New route'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tap the map where the route starts.'), findsOneWidget);
+    final next = tester.widget<TextButton>(
+      find.ancestor(
+        of: find.text('Next'),
+        matching: find.byWidgetPredicate((w) => w is TextButton),
+      ),
+    );
+    expect(next.onPressed, isNull);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Route details'));
     await tester.tap(find.text('Route details'));
     await tester.pumpAndSettle();
     expect(find.text('IndianOil – Ambegaon'), findsOneWidget);

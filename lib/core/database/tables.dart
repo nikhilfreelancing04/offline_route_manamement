@@ -163,3 +163,29 @@ class OfflineRegions extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// Routes the driver created on the phone. [draftJson] holds the picked
+/// points and stops (see CustomRouteDraft); [geometryGeoJson] the road line
+/// calculated when the route was saved, so journeys never need internet.
+@DataClassName('CustomRouteRow')
+class CustomRoutes extends Table {
+  TextColumn get routeId => text()();
+  TextColumn get name => text()();
+  TextColumn get draftJson => text()();
+  TextColumn get geometryGeoJson => text()();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {routeId};
+}
+
+/// Small app preferences, such as the selected route.
+@DataClassName('AppSettingRow')
+class AppSettings extends Table {
+  TextColumn get key => text()();
+  TextColumn get value => text()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}

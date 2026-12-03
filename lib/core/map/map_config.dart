@@ -9,6 +9,11 @@ abstract final class MapConfig {
   /// Font available in the Liberty style's glyph set, used for stop labels.
   static const List<String> labelFont = ['Noto Sans Regular'];
 
+  /// OSRM server for calculating driver-created routes. The public demo
+  /// server is free with no key but meant for light use: run your own OSRM
+  /// (open source) and change this for a large fleet.
+  static const String routingUrl = 'https://router.project-osrm.org';
+
   /// Route line colour (matches the app's primary seed colour).
   static const String routeColor = '#1565C0';
   static const String routeCasingColor = '#FFFFFF';

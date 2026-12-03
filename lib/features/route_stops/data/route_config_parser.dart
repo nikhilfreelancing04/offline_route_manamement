@@ -111,6 +111,7 @@ class RouteConfigParser {
       approvedAt: r.optionalDateTime('approved_at'),
       testMode: r.boolOr('test_mode', false),
       testModeNote: r.optionalString('test_mode_note'),
+      createdByDriver: r.boolOr('created_by_driver', false),
       stopCorridorMeters: r.optionalDouble('stop_corridor_meters'),
     );
     return _result(route, r);

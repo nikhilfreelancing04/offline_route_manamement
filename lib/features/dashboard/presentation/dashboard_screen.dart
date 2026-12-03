@@ -64,11 +64,28 @@ class _DashboardBody extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Predefined route',
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: theme.colorScheme.primary,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          def.createdByDriver
+                              ? 'Your route'
+                              : (def.testMode ? 'Test route' : 'Company route'),
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 36),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        onPressed: () => context.push('/routes'),
+                        icon: const Icon(Icons.swap_horiz, size: 18),
+                        label: const Text('Change'),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 4),
                   Text(def.name, style: theme.textTheme.headlineSmall),
@@ -97,7 +114,9 @@ class _DashboardBody extends ConsumerWidget {
                         child: _Metric(
                           label: 'Stops',
                           value: '${bundle.stops.length}',
-                          caption: def.testMode
+                          caption: def.createdByDriver
+                              ? '${bundle.verifiedStopCount} placed by you'
+                              : def.testMode
                               ? '${bundle.verifiedStopCount} with test data'
                               : '${bundle.verifiedStopCount} verified',
                         ),
@@ -199,6 +218,43 @@ class _DashboardBody extends ConsumerWidget {
           ),
           onPressed: () => context.push('/route/${def.routeId}'),
           child: const Text('Route details'),
+        ),
+        if (def.createdByDriver) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: () => context.push('/route/${def.routeId}/edit'),
+                  icon: const Icon(Icons.edit_road),
+                  label: const Text('Edit route'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                  ),
+                  onPressed: () => context.push('/route/${def.routeId}/stops'),
+                  icon: const Icon(Icons.add_location_alt_outlined),
+                  label: const Text('Edit stops'),
+                ),
+              ),
+            ],
+          ),
+        ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            minimumSize: const Size.fromHeight(48),
+          ),
+          onPressed: () => context.push('/routes/new'),
+          icon: const Icon(Icons.add_road),
+          label: const Text('Create a new route'),
         ),
         const SizedBox(height: 8),
         TextButton.icon(

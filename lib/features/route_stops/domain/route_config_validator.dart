@@ -44,7 +44,9 @@ class RouteConfigValidator {
         ),
       );
     }
-    if (route.testMode) {
+    if (route.createdByDriver) {
+      // The driver's own route: their choice is the approval.
+    } else if (route.testMode) {
       issues.add(
         ConfigIssue.warning(
           routeFile,
@@ -68,7 +70,13 @@ class RouteConfigValidator {
       polyline = _checkGeometry(route, routeFile, geometry, issues);
     }
 
-    _checkStops(stops, stopsFile, issues, testMode: route.testMode);
+    _checkStops(
+      stops,
+      stopsFile,
+      issues,
+      testMode: route.testMode,
+      driverRoute: route.createdByDriver,
+    );
 
     final placements = <String, StopPlacement>{};
     if (polyline != null) {
@@ -182,6 +190,7 @@ class RouteConfigValidator {
     String file,
     List<ConfigIssue> issues, {
     required bool testMode,
+    required bool driverRoute,
   }) {
     if (stops.isEmpty) {
       issues.add(ConfigIssue.warning(file, 'stops', 'no stops defined'));
@@ -257,6 +266,17 @@ class RouteConfigValidator {
               file,
               '$path.sequence',
               '${s.name} is marked verified but has no sequence',
+            ),
+          );
+        }
+      } else if (s.verificationStatus == VerificationStatus.driverPlaced) {
+        if (!driverRoute) {
+          issues.add(
+            ConfigIssue.warning(
+              file,
+              path,
+              '${s.name} was placed by a driver and will not trigger alerts '
+              'on a company route',
             ),
           );
         }

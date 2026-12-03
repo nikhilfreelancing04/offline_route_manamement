@@ -54,6 +54,7 @@ class RouteDefinition {
     required this.approvedAt,
     this.testMode = false,
     this.testModeNote,
+    this.createdByDriver = false,
     double? stopCorridorMeters,
   }) : stopCorridorMeters = stopCorridorMeters ?? corridorWidthMeters;
 
@@ -87,4 +88,8 @@ class RouteDefinition {
   /// TEST DATA warning throughout and must never ship with this on.
   final bool testMode;
   final String? testModeNote;
+
+  /// Created on this phone by the driver from points picked on the map.
+  /// The driver's own choice stands in for company approval.
+  final bool createdByDriver;
 }

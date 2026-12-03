@@ -55,9 +55,14 @@ class JourneyReadiness {
       ),
       ReadinessItem(
         ReadinessCheck.routeApproved,
-        passed: bundle.definition.approved || bundle.definition.testMode,
+        passed:
+            bundle.definition.approved ||
+            bundle.definition.testMode ||
+            bundle.definition.createdByDriver,
         detail: bundle.definition.approved
             ? null
+            : bundle.definition.createdByDriver
+            ? 'Your route, created on this phone'
             : (bundle.definition.testMode
                   ? 'TEST MODE: route not company-approved'
                   : 'Set "approved": true once the geometry is confirmed'),
@@ -74,7 +79,9 @@ class JourneyReadiness {
         passed: alertable > 0,
         detail: alertable > 0
             ? '$alertable stop(s) will alert'
-            : 'No verified stops on the route yet',
+            : (bundle.definition.createdByDriver
+                  ? 'Add a stop on the route line'
+                  : 'No verified stops on the route yet'),
       ),
     ]);
   }

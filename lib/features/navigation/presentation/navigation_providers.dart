@@ -55,6 +55,12 @@ final lastKnownPositionProvider = FutureProvider.autoDispose<LocationFix?>((
   return source.lastKnown();
 });
 
+/// True when Android's battery optimisation leaves the app alone; null
+/// when unknown (not Android).
+final backgroundAllowedProvider = FutureProvider.autoDispose<bool?>(
+  (ref) => ref.watch(devicePowerProvider).isIgnoringBatteryOptimizations(),
+);
+
 /// Mock-location apps are accepted only in debug builds, for desk testing.
 final allowMockLocationProvider = Provider<bool>((ref) => kDebugMode);
 
@@ -474,12 +480,28 @@ class NavigationController extends Notifier<NavigationViewState> {
     if (ref.mounted) state = state.copyWith(active: false);
   }
 
+  /// Settings key: when Android's background prompt was last shown.
+  static const batteryPromptKey = 'battery_prompt_shown_at';
+
+  /// How long to wait before asking again after the driver declined.
+  static const batteryPromptInterval = Duration(days: 7);
+
+  /// Battery savers (MIUI included) can stop tracking with the screen off.
+  /// Instead of a warning on the journey screen, show Android's own
+  /// "let app always run in background" prompt: on the first journey, then
+  /// at most once a week while it is still declined.
   Future<void> checkBattery() async {
-    final ignoring = await ref
-        .read(devicePowerProvider)
-        .isIgnoringBatteryOptimizations();
+    final power = ref.read(devicePowerProvider);
+    final ignoring = await power.isIgnoringBatteryOptimizations();
     if (!ref.mounted || ignoring == null) return;
     state = state.copyWith(batteryRestricted: !ignoring);
+    if (ignoring) return;
+    final db = ref.read(appDatabaseProvider);
+    final now = _now();
+    final last = DateTime.tryParse(await db.setting(batteryPromptKey) ?? '');
+    if (last != null && now.difference(last) < batteryPromptInterval) return;
+    await db.setSetting(batteryPromptKey, now.toUtc().toIso8601String());
+    await power.requestExemption();
   }
 
   Future<void> openBatterySettings() =>

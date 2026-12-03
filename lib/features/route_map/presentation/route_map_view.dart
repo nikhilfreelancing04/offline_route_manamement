@@ -71,6 +71,10 @@ class _RouteMapViewState extends State<RouteMapView> {
   static const _stopSource = 'route-stops';
   static const _driverSource = 'driver';
 
+  /// Beyond this distance from the route, following frames the driver and
+  /// the route together instead of zooming in on the driver.
+  static const _farFromRouteMeters = 500.0;
+
   MapLibreMapController? _controller;
   late RouteMapData _data = RouteMapData.fromBundle(widget.bundle);
   bool _styleReady = false;
@@ -123,6 +127,15 @@ class _RouteMapViewState extends State<RouteMapView> {
     final c = _controller;
     final d = widget.driver;
     if (c == null || d == null) return;
+    // Far from the route (at home, before driving to the start): a street-
+    // level view would show no route at all, so frame both instead.
+    final route = widget.bundle.polyline;
+    if (route != null &&
+        route.project(d.point).crossTrackMeters > _farFromRouteMeters) {
+      _bearing = 0;
+      await _fitCamera(includeDriver: true);
+      return;
+    }
     if (widget.rotateWithHeading && d.headingDegrees != null) {
       _bearing = d.headingDegrees!;
     }

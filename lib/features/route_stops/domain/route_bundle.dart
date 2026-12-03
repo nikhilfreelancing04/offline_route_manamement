@@ -52,13 +52,15 @@ class RouteBundle {
   /// Route length from geometry; null until geometry exists.
   double? get distanceMeters => polyline?.lengthMeters;
 
-  /// Stops that may drive alerts: verified, or located from a public map
-  /// while the route is in test mode.
+  /// Stops that may drive alerts: verified, located from a public map while
+  /// the route is in test mode, or placed by the driver on their own route.
   bool isStopUsable(RouteStop s) =>
       s.navigationPoint != null &&
       (s.isVerified ||
           (definition.testMode &&
-              s.verificationStatus == VerificationStatus.mapSourced));
+              s.verificationStatus == VerificationStatus.mapSourced) ||
+          (definition.createdByDriver &&
+              s.verificationStatus == VerificationStatus.driverPlaced));
 
   int get verifiedStopCount => stops.where(isStopUsable).length;
 

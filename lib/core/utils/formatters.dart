@@ -7,6 +7,14 @@ abstract final class Formatters {
     return km >= 100 ? '${km.round()} km' : '${km.toStringAsFixed(1)} km';
   }
 
+  /// e.g. 45 min, 1 h 20 min.
+  static String duration(double seconds) {
+    final minutes = (seconds / 60).round();
+    if (minutes < 60) return '$minutes min';
+    final h = minutes ~/ 60, m = minutes % 60;
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
+
   static String _two(int n) => n.toString().padLeft(2, '0');
 
   /// 24-hour local time, e.g. 08:05.

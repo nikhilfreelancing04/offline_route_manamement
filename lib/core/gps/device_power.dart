@@ -6,6 +6,9 @@ abstract interface class DevicePower {
   /// Null when unknown.
   Future<bool?> isIgnoringBatteryOptimizations();
   Future<void> openBatterySettings();
+
+  /// Shows Android's own prompt to let the app run in the background.
+  Future<void> requestExemption();
 }
 
 class PlatformDevicePower implements DevicePower {
@@ -23,6 +26,17 @@ class PlatformDevicePower implements DevicePower {
       return null;
     } on MissingPluginException {
       return null;
+    }
+  }
+
+  @override
+  Future<void> requestExemption() async {
+    try {
+      await _channel.invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+    } on PlatformException {
+      // Nothing else to open.
+    } on MissingPluginException {
+      // Not on Android.
     }
   }
 

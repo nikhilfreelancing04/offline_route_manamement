@@ -146,6 +146,7 @@ void main() {
             mapRenderingEnabledProvider.overrideWithValue(false),
             locationSourceProvider.overrideWithValue(source),
             clockProvider.overrideWithValue(clock ?? () => at(0)),
+            appDatabaseProvider.overrideWithValue(db),
             journeyRepositoryProvider.overrideWithValue(JourneyRepository(db)),
             stopNotifierProvider.overrideWithValue(notifier),
             devicePowerProvider.overrideWithValue(power),
@@ -236,27 +237,26 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    testWidgets('warns when battery optimisation may stop tracking', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(720, 1600);
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
-      power.ignoring = false;
-      await pump(tester);
-      expect(find.textContaining('Battery saver'), findsOneWidget);
-      // Regression: full-width theme buttons squeezed the text to one
-      // letter per line.
-      expect(
-        tester.getSize(find.textContaining('Battery saver')).width,
-        greaterThan(200),
-      );
-      expect(find.text('Finding your position…'), findsOneWidget);
-      expect(find.textContaining('no turn-by-turn'), findsOneWidget);
-      await tester.tap(find.text('Fix'));
-      expect(power.opened, 1);
-      await tester.pumpWidget(const SizedBox());
-    });
+    testWidgets(
+      'battery saver: asks Android once, shows no warning on the journey',
+      (tester) async {
+        tester.view.physicalSize = const Size(720, 1600);
+        tester.view.devicePixelRatio = 2;
+        addTearDown(tester.view.reset);
+        power.ignoring = false;
+        await pump(tester);
+        expect(find.textContaining('Battery saver'), findsNothing);
+        expect(power.requested, 1);
+        expect(find.text('Finding your position…'), findsOneWidget);
+        expect(find.textContaining('no turn-by-turn'), findsOneWidget);
+
+        // Reopening the journey the same week does not ask again.
+        await tester.pumpWidget(const SizedBox());
+        await pump(tester);
+        expect(power.requested, 1);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
 
     testWidgets('explains why GPS is weak indoors', (tester) async {
       var now = at(0);
