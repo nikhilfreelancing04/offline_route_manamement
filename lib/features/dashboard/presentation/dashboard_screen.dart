@@ -3,10 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/utils/formatters.dart';
+import '../../../core/widgets/app_logo.dart';
 import '../../../core/widgets/test_data_banner.dart';
 import '../../../core/gps/location_fix.dart';
 import '../../journeys/presentation/journey_providers.dart';
 import '../../navigation/presentation/navigation_providers.dart';
+import '../../offline_maps/domain/offline_map_service.dart';
 import '../../offline_maps/presentation/offline_map_providers.dart';
 import '../../offline_maps/presentation/offline_map_screen.dart';
 import '../../route_stops/domain/journey_readiness.dart';
@@ -21,7 +23,23 @@ class DashboardScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final route = ref.watch(primaryRouteProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Driver Navigation')),
+      appBar: AppBar(
+        titleSpacing: 16,
+        title: const Row(
+          children: [
+            AppLogo(size: 32),
+            SizedBox(width: 12),
+            Text('Driver Navigation'),
+          ],
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'About',
+            onPressed: () => showAppAbout(context),
+            icon: const Icon(Icons.info_outline),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: route.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -135,6 +153,16 @@ class _DashboardBody extends ConsumerWidget {
               child: _StatusTile(
                 icon: Icons.map_outlined,
                 label: 'Offline map',
+                ok: switch (ref.watch(
+                  offlineMapControllerProvider(def.routeId),
+                )) {
+                  AsyncData(:final value) => switch (value.state) {
+                    OfflineMapState.ready => true,
+                    OfflineMapState.failed || OfflineMapState.outdated => false,
+                    _ => null,
+                  },
+                  _ => null,
+                },
                 value: switch (ref.watch(
                   offlineMapControllerProvider(def.routeId),
                 )) {
@@ -150,6 +178,11 @@ class _DashboardBody extends ConsumerWidget {
               child: _StatusTile(
                 icon: Icons.gps_not_fixed,
                 label: 'GPS',
+                ok: switch (ref.watch(locationAccessProvider)) {
+                  AsyncData(value: LocationAccess.granted) => true,
+                  AsyncData() || AsyncError() => false,
+                  _ => null,
+                },
                 value: switch (ref.watch(locationAccessProvider)) {
                   AsyncData(value: LocationAccess.granted) => 'Allowed',
                   AsyncData(value: LocationAccess.denied) => 'Tap to allow',
@@ -325,11 +358,15 @@ class _StatusTile extends StatelessWidget {
     required this.label,
     required this.value,
     this.onTap,
+    this.ok,
   });
   final IconData icon;
   final String label;
   final String value;
   final VoidCallback? onTap;
+
+  /// Green when fine, red when it needs the driver, neutral when unknown.
+  final bool? ok;
 
   @override
   Widget build(BuildContext context) {
@@ -342,7 +379,14 @@ class _StatusTile extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [
-              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+              Icon(
+                ok == true ? Icons.check_circle : icon,
+                color: switch (ok) {
+                  true => Colors.green.shade700,
+                  false => theme.colorScheme.error,
+                  null => theme.colorScheme.onSurfaceVariant,
+                },
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -375,10 +419,17 @@ class _ReadinessCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Text(
-                'Journey readiness',
-                style: theme.textTheme.titleMedium,
+              padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Journey readiness',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  _ReadyBadge(blockers: readiness.blockers.length),
+                ],
               ),
             ),
             for (final item in readiness.items)
@@ -394,6 +445,33 @@ class _ReadinessCard extends StatelessWidget {
                 subtitle: item.detail == null ? null : Text(item.detail!),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadyBadge extends StatelessWidget {
+  const _ReadyBadge({required this.blockers});
+  final int blockers;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final ready = blockers == 0;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: ready ? Colors.green.shade100 : scheme.errorContainer,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        child: Text(
+          ready ? 'Ready' : '$blockers to fix',
+          style: TextStyle(
+            fontWeight: FontWeight.w600,
+            color: ready ? Colors.green.shade900 : scheme.onErrorContainer,
+          ),
         ),
       ),
     );
