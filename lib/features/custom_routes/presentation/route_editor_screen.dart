@@ -54,7 +54,6 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
     final provider = routeEditorProvider(widget.routeId);
     final state = ref.watch(provider);
     final controller = ref.read(provider.notifier);
-    final theme = Theme.of(context);
 
     // Fill the text fields once the saved route has loaded.
     ref.listen(provider.select((s) => s.loading), (was, loading) {
@@ -102,12 +101,6 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.routeId == null ? 'New route' : 'Edit route'),
-        actions: [
-          TextButton(
-            onPressed: state.canSave ? () => _save(controller) : null,
-            child: Text(widget.routeId == null ? 'Next' : 'Save'),
-          ),
-        ],
       ),
       body: state.loading
           ? const Center(child: CircularProgressIndicator())
@@ -139,15 +132,14 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
                     onSelectionChanged: (s) => controller.setTarget(s.first),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Text(
-                    _hint(state.target),
-                    style: theme.textTheme.bodySmall,
-                    textAlign: TextAlign.center,
-                  ),
+                _StepHint(
+                  step: switch (state.target) {
+                    PickTarget.start => 1,
+                    PickTarget.destination => 2,
+                    PickTarget.via => 3,
+                  },
+                  text: _hint(state.target),
                 ),
-                const SizedBox(height: 4),
                 Expanded(
                   child: ref.watch(mapRenderingEnabledProvider)
                       ? EditorMapView(
@@ -165,6 +157,7 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
                   startName: _startName,
                   destName: _destName,
                   myLocation: me,
+                  onSave: state.canSave ? () => _save(controller) : null,
                 ),
               ],
             ),
@@ -175,8 +168,47 @@ class _RouteEditorScreenState extends ConsumerState<RouteEditorScreen> {
     PickTarget.start => 'Tap the map where the route starts.',
     PickTarget.destination => 'Tap the map where the route ends.',
     PickTarget.via =>
-      'Optional: tap roads the route must use. The road route updates.',
+      'Optional: tap a road the route must use. The blue line updates.',
   };
+}
+
+class _StepHint extends StatelessWidget {
+  const _StepHint({required this.step, required this.text});
+  final int step;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      color: scheme.primaryContainer,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 13,
+            backgroundColor: scheme.primary,
+            foregroundColor: scheme.onPrimary,
+            child: Text(
+              '$step',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: scheme.onPrimaryContainer,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _Panel extends StatelessWidget {
@@ -187,6 +219,7 @@ class _Panel extends StatelessWidget {
     required this.startName,
     required this.destName,
     required this.myLocation,
+    required this.onSave,
   });
 
   final RouteEditorState state;
@@ -195,140 +228,184 @@ class _Panel extends StatelessWidget {
   final TextEditingController startName;
   final TextEditingController destName;
   final GeoPoint? myLocation;
+  final VoidCallback? onSave;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final road = state.road;
     final status = state.routing
-        ? 'Calculating the road route…'
+        ? 'Finding the road route…'
         : state.routeError ??
               (road == null
                   ? (state.hasEnds
                         ? 'No road route yet.'
                         : 'Pick a start and a destination.')
-                  : 'Road route: ${Formatters.distance(road.distanceMeters)}'
-                        '${road.durationSeconds > 0 ? ', about ${Formatters.duration(road.durationSeconds)}' : ''}');
+                  : '${Formatters.distance(road.distanceMeters)}'
+                        '${road.durationSeconds > 0 ? ' · about ${Formatters.duration(road.durationSeconds)}' : ''}'
+                        ' by road');
     return Material(
       elevation: 8,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: MediaQuery.sizeOf(context).height * 0.42,
-        ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          child: SafeArea(
-            top: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.sizeOf(context).height * 0.32,
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    if (state.routing)
-                      const SizedBox.square(
-                        dimension: 16,
+                    Row(
+                      children: [
+                        if (state.routing)
+                          const SizedBox.square(
+                            dimension: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        else
+                          Icon(
+                            state.routeError != null
+                                ? Icons.error_outline
+                                : Icons.route,
+                            size: 20,
+                            color: state.routeError != null
+                                ? theme.colorScheme.error
+                                : theme.colorScheme.primary,
+                          ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            status,
+                            style: theme.textTheme.titleSmall,
+                          ),
+                        ),
+                        if (state.routeError != null)
+                          TextButton(
+                            onPressed: controller.recalculate,
+                            child: const Text('Retry'),
+                          ),
+                      ],
+                    ),
+                    if (state.saveError != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        state.saveError!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ],
+                    if (road != null && state.routeError == null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'Check the blue line follows the roads you drive. '
+                        'It is saved on the phone for offline use.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        if (myLocation != null &&
+                            state.target == PickTarget.start)
+                          ActionChip(
+                            avatar: const Icon(Icons.my_location, size: 18),
+                            label: const Text('Start at my location'),
+                            onPressed: () {
+                              controller.setTarget(PickTarget.start);
+                              controller.pick(myLocation!);
+                            },
+                          ),
+                        if (state.hasEnds)
+                          ActionChip(
+                            avatar: const Icon(Icons.swap_vert, size: 18),
+                            label: const Text('Reverse'),
+                            onPressed: controller.reverse,
+                          ),
+                        for (var i = 0; i < state.via.length; i++)
+                          InputChip(
+                            label: Text('Via ${i + 1}'),
+                            onDeleted: () => controller.removeVia(i),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: name,
+                      decoration: InputDecoration(
+                        labelText: 'Route name',
+                        hintText: state.effectiveName.isEmpty
+                            ? 'e.g. Depot to Khed Shivapur'
+                            : state.effectiveName,
+                        prefixIcon: const Icon(Icons.edit_outlined),
+                      ),
+                      textCapitalization: TextCapitalization.sentences,
+                      onChanged: controller.setName,
+                    ),
+                    if (state.start != null || state.destination != null)
+                      Theme(
+                        data: theme.copyWith(dividerColor: Colors.transparent),
+                        child: ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          childrenPadding: const EdgeInsets.only(bottom: 8),
+                          title: Text(
+                            'Name the start and destination',
+                            style: theme.textTheme.bodyMedium,
+                          ),
+                          children: [
+                            if (state.start != null)
+                              TextField(
+                                controller: startName,
+                                decoration: const InputDecoration(
+                                  labelText: 'Start name',
+                                  prefixIcon: Icon(Icons.trip_origin),
+                                ),
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                onChanged: controller.renameStart,
+                              ),
+                            if (state.start != null &&
+                                state.destination != null)
+                              const SizedBox(height: 8),
+                            if (state.destination != null)
+                              TextField(
+                                controller: destName,
+                                decoration: const InputDecoration(
+                                  labelText: 'Destination name',
+                                  prefixIcon: Icon(Icons.place),
+                                ),
+                                textCapitalization:
+                                    TextCapitalization.sentences,
+                                onChanged: controller.renameDestination,
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: FilledButton.icon(
+                onPressed: onSave,
+                icon: state.saving
+                    ? const SizedBox.square(
+                        dimension: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    else
-                      Icon(
-                        state.routeError != null
-                            ? Icons.error_outline
-                            : Icons.route,
-                        size: 18,
-                        color: state.routeError != null
-                            ? theme.colorScheme.error
-                            : theme.colorScheme.primary,
-                      ),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(status)),
-                    if (state.routeError != null)
-                      TextButton(
-                        onPressed: controller.recalculate,
-                        child: const Text('Retry'),
-                      ),
-                  ],
-                ),
-                if (state.saveError != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    state.saveError!,
-                    style: TextStyle(color: theme.colorScheme.error),
-                  ),
-                ],
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    if (myLocation != null)
-                      ActionChip(
-                        avatar: const Icon(Icons.my_location, size: 18),
-                        label: const Text('Start at my location'),
-                        onPressed: () {
-                          controller.setTarget(PickTarget.start);
-                          controller.pick(myLocation!);
-                        },
-                      ),
-                    if (state.hasEnds)
-                      ActionChip(
-                        avatar: const Icon(Icons.swap_vert, size: 18),
-                        label: const Text('Reverse'),
-                        onPressed: controller.reverse,
-                      ),
-                    for (var i = 0; i < state.via.length; i++)
-                      InputChip(
-                        label: Text('Via ${i + 1}'),
-                        onDeleted: () => controller.removeVia(i),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: name,
-                  decoration: InputDecoration(
-                    labelText: 'Route name',
-                    hintText: state.effectiveName.isEmpty
-                        ? 'e.g. Depot to Khed Shivapur'
-                        : state.effectiveName,
-                  ),
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: controller.setName,
-                ),
-                if (state.start != null) ...[
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: startName,
-                    decoration: const InputDecoration(
-                      labelText: 'Start name',
-                      prefixIcon: Icon(Icons.trip_origin),
-                    ),
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: controller.renameStart,
-                  ),
-                ],
-                if (state.destination != null) ...[
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: destName,
-                    decoration: const InputDecoration(
-                      labelText: 'Destination name',
-                      prefixIcon: Icon(Icons.place),
-                    ),
-                    textCapitalization: TextCapitalization.sentences,
-                    onChanged: controller.renameDestination,
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  'The road route is calculated online once and saved on the '
-                  'phone, so journeys and stop alerts work offline. Check '
-                  'that it follows the roads you drive.',
-                  style: theme.textTheme.bodySmall,
-                ),
-              ],
+                    : Icon(state.isNew ? Icons.arrow_forward : Icons.check),
+                label: Text(state.isNew ? 'Next: add stops' : 'Save route'),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

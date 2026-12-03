@@ -62,6 +62,10 @@ class _DashboardBody extends ConsumerWidget {
     final readiness = ref.watch(journeyReadinessProvider(bundle));
     final theme = Theme.of(context);
     final def = bundle.definition;
+    final open = switch (ref.watch(openJourneyProvider)) {
+      AsyncData(:final value?) when value.routeId == def.routeId => value,
+      _ => null,
+    };
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -133,7 +137,7 @@ class _DashboardBody extends ConsumerWidget {
                           label: 'Stops',
                           value: '${bundle.stops.length}',
                           caption: def.createdByDriver
-                              ? '${bundle.verifiedStopCount} placed by you'
+                              ? null
                               : def.testMode
                               ? '${bundle.verifiedStopCount} with test data'
                               : '${bundle.verifiedStopCount} verified',
@@ -204,8 +208,7 @@ class _DashboardBody extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 12),
-        if (ref.watch(openJourneyProvider) case AsyncData(value: final open?)
-            when open.routeId == def.routeId) ...[
+        if (open != null) ...[
           Card(
             color: theme.colorScheme.primaryContainer,
             child: ListTile(
@@ -215,86 +218,109 @@ class _DashboardBody extends ConsumerWidget {
                 'Started ${Formatters.dateTime(open.startedAt)} · '
                 '${Formatters.distance(open.distanceTravelledM)} driven',
               ),
-              trailing: FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(88, 40)),
-                onPressed: readiness.canStartJourney
-                    ? () => context.push('/route/${def.routeId}/navigate')
-                    : null,
-                child: const Text('Resume'),
-              ),
             ),
           ),
           const SizedBox(height: 12),
         ],
-        _ReadinessCard(readiness: readiness),
-        const SizedBox(height: 20),
+        // Only what still blocks the journey; nothing when all is well.
+        if (!readiness.canStartJourney) ...[
+          _ReadinessCard(readiness: readiness),
+          const SizedBox(height: 12),
+        ],
+        const SizedBox(height: 4),
         FilledButton.icon(
           onPressed: readiness.canStartJourney
               ? () => context.push('/route/${def.routeId}/navigate')
               : null,
           icon: const Icon(Icons.navigation),
-          label: const Text('Start journey'),
+          label: Text(open != null ? 'Resume journey' : 'Start journey'),
         ),
         if (!readiness.canStartJourney)
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: Text(
-              'Journey is locked until every check above passes.',
+              'Fix the items above to start the journey.',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall,
             ),
           ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
-          onPressed: () => context.push('/route/${def.routeId}'),
-          child: const Text('Route details'),
-        ),
-        if (def.createdByDriver) ...[
-          const SizedBox(height: 8),
-          Row(
+        const SizedBox(height: 20),
+        Card(
+          clipBehavior: Clip.antiAlias,
+          child: Column(
             children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
-                  onPressed: () => context.push('/route/${def.routeId}/edit'),
-                  icon: const Icon(Icons.edit_road),
-                  label: const Text('Edit route'),
-                ),
+              _ActionTile(
+                icon: Icons.list_alt,
+                title: 'Route details',
+                subtitle: 'Stops and the route map',
+                onTap: () => context.push('/route/${def.routeId}'),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48),
-                  ),
-                  onPressed: () => context.push('/route/${def.routeId}/stops'),
-                  icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Edit stops'),
+              if (def.createdByDriver) ...[
+                _ActionTile(
+                  icon: Icons.add_location_alt_outlined,
+                  title: 'Add or edit stops',
+                  subtitle: 'Tap the map to place stops',
+                  onTap: () => context.push('/route/${def.routeId}/stops'),
                 ),
+                _ActionTile(
+                  icon: Icons.edit_road,
+                  title: 'Edit this route',
+                  subtitle: 'Change the start, destination or roads',
+                  onTap: () => context.push('/route/${def.routeId}/edit'),
+                ),
+              ],
+              _ActionTile(
+                icon: Icons.add_road,
+                title: 'Create a new route',
+                subtitle: 'Pick the start and destination on the map',
+                onTap: () => context.push('/routes/new'),
+              ),
+              _ActionTile(
+                icon: Icons.history,
+                title: 'Journey history',
+                onTap: () => context.push('/journeys'),
+                last: true,
               ),
             ],
           ),
-        ],
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
+        ),
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+    this.subtitle,
+    this.last = false,
+  });
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onTap;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        ListTile(
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: scheme.primaryContainer,
+            child: Icon(icon, size: 20, color: scheme.onPrimaryContainer),
           ),
-          onPressed: () => context.push('/routes/new'),
-          icon: const Icon(Icons.add_road),
-          label: const Text('Create a new route'),
+          title: Text(title),
+          subtitle: subtitle == null ? null : Text(subtitle!),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: onTap,
         ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () => context.push('/journeys'),
-          icon: const Icon(Icons.history),
-          label: const Text('Journey history'),
-        ),
+        if (!last) const Divider(height: 1, indent: 72),
       ],
     );
   }
@@ -424,7 +450,7 @@ class _ReadinessCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Journey readiness',
+                      'Before you can start',
                       style: theme.textTheme.titleMedium,
                     ),
                   ),
@@ -432,7 +458,7 @@ class _ReadinessCard extends StatelessWidget {
                 ],
               ),
             ),
-            for (final item in readiness.items)
+            for (final item in readiness.items.where((i) => !i.passed))
               ListTile(
                 dense: true,
                 leading: Icon(

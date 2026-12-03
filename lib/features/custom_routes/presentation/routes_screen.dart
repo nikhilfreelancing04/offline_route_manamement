@@ -33,14 +33,7 @@ class RoutesScreen extends ConsumerWidget {
             for (final r in result.routes)
               _RouteTile(bundle: r, selected: r.definition.routeId == current),
             if (result.routes.every((r) => !r.definition.createdByDriver))
-              const Padding(
-                padding: EdgeInsets.all(16),
-                child: Text(
-                  'Make your own route: tap New route, then tap the map for '
-                  'the start, the destination and your stops.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+              const _MakeYourOwnHint(),
           ],
         ),
       ),
@@ -68,22 +61,38 @@ class _RouteTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final own = def.createdByDriver;
     final actions = ref.read(routeActionsProvider);
+    final scheme = theme.colorScheme;
     return Card(
-      color: selected ? theme.colorScheme.secondaryContainer : null,
+      color: selected ? scheme.secondaryContainer : null,
+      shape: selected
+          ? RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: BorderSide(color: scheme.primary, width: 1.5),
+            )
+          : null,
       child: ListTile(
-        contentPadding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
-        leading: Icon(
-          selected ? Icons.radio_button_checked : Icons.radio_button_off,
-          color: selected ? theme.colorScheme.primary : null,
+        contentPadding: const EdgeInsets.fromLTRB(16, 6, 4, 6),
+        leading: CircleAvatar(
+          backgroundColor: selected
+              ? scheme.primary
+              : scheme.surfaceContainerHighest,
+          foregroundColor: selected
+              ? scheme.onPrimary
+              : scheme.onSurfaceVariant,
+          child: Icon(selected ? Icons.check : Icons.route),
         ),
-        title: Text(def.name),
+        title: Text(
+          def.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text(
           [
             own
                 ? 'Your route'
                 : (def.testMode ? 'Test route' : 'Company route'),
             Formatters.distance(bundle.distanceMeters),
-            '${bundle.stops.length} stop(s)',
+            '${bundle.stops.length} '
+                '${bundle.stops.length == 1 ? 'stop' : 'stops'}',
           ].join(' · '),
         ),
         onTap: () async {
@@ -131,12 +140,56 @@ class _RouteTile extends ConsumerWidget {
                   }
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'route', child: Text('Edit route')),
-                  PopupMenuItem(value: 'stops', child: Text('Edit stops')),
-                  PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  PopupMenuItem(
+                    value: 'stops',
+                    child: ListTile(
+                      leading: Icon(Icons.add_location_alt_outlined),
+                      title: Text('Add or edit stops'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'route',
+                    child: ListTile(
+                      leading: Icon(Icons.edit_road),
+                      title: Text('Edit route'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    child: ListTile(
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Delete'),
+                    ),
+                  ),
                 ],
               )
             : null,
+      ),
+    );
+  }
+}
+
+class _MakeYourOwnHint extends StatelessWidget {
+  const _MakeYourOwnHint();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 16),
+      child: Column(
+        children: [
+          Icon(Icons.add_road, size: 40, color: theme.colorScheme.primary),
+          const SizedBox(height: 8),
+          Text('Make your own route', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(
+            'Tap New route, pick the start and destination on the map, '
+            'then tap the map to add your stops.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
       ),
     );
   }

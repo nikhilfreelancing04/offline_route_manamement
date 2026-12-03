@@ -96,21 +96,9 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
           ? const Center(child: CircularProgressIndicator())
           : Column(
               children: [
-                Container(
-                  width: double.infinity,
-                  color: _movingStopId != null
-                      ? theme.colorScheme.tertiaryContainer
-                      : null,
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Text(
-                    _movingStopId != null
-                        ? 'Tap the map at the stop\'s new position.'
-                        : 'Tap the map where the vehicle stops to add a stop. '
-                              'Stops within '
-                              '${Formatters.distance(CustomRouteFiles.stopCorridorMeters)} of the blue '
-                              'line alert during the journey.',
-                    style: theme.textTheme.bodySmall,
-                  ),
+                _EditorHint(
+                  moving: _movingStopId != null,
+                  onCancelMove: () => setState(() => _movingStopId = null),
                 ),
                 Expanded(
                   flex: 3,
@@ -140,20 +128,38 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
                       style: TextStyle(color: theme.colorScheme.error),
                     ),
                   ),
+                _ListHeader(
+                  count: ordered.length,
+                  onAddHere: me == null ? null : () => _onTap(me),
+                ),
                 Expanded(
                   flex: 2,
                   child: ordered.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.all(24),
-                            child: Text(
-                              'No stops yet. Tap the map to add one.',
-                              textAlign: TextAlign.center,
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.touch_app_outlined,
+                                  size: 36,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(height: 8),
+                                const Text(
+                                  'No stops yet. Tap the map to add one.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ],
                             ),
                           ),
                         )
-                      : ListView.builder(
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 16),
                           itemCount: ordered.length,
+                          separatorBuilder: (_, _) =>
+                              const Divider(height: 1, indent: 72),
                           itemBuilder: (context, i) {
                             final s = ordered[i];
                             final c = checks[s.id];
@@ -173,10 +179,10 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
                                   if (c != null)
                                     onRoute
                                         ? '${Formatters.distance(c.chainageMeters)} from start'
-                                        : '${Formatters.distance(c.distanceFromRouteMeters)} off route: no alert',
+                                        : 'Off route: no alert',
                                 ].join(' · '),
                               ),
-                              trailing: const Icon(Icons.edit_outlined),
+                              trailing: const Icon(Icons.chevron_right),
                               onTap: () => _edit(s, isNew: false),
                             );
                           },
@@ -184,6 +190,76 @@ class _StopEditorScreenState extends ConsumerState<StopEditorScreen> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+class _EditorHint extends StatelessWidget {
+  const _EditorHint({required this.moving, required this.onCancelMove});
+  final bool moving;
+  final VoidCallback onCancelMove;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = moving ? scheme.tertiaryContainer : scheme.primaryContainer;
+    final fg = moving ? scheme.onTertiaryContainer : scheme.onPrimaryContainer;
+    return Container(
+      width: double.infinity,
+      color: bg,
+      padding: EdgeInsets.fromLTRB(16, moving ? 2 : 10, 8, moving ? 2 : 10),
+      child: Row(
+        children: [
+          Icon(moving ? Icons.open_with : Icons.touch_app, color: fg),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              moving
+                  ? 'Tap the map at the stop\'s new position.'
+                  : 'Tap the map where the vehicle stops. Stops within '
+                        '${Formatters.distance(CustomRouteFiles.stopCorridorMeters)} '
+                        'of the blue line alert you.',
+              style: TextStyle(color: fg, fontWeight: FontWeight.w500),
+            ),
+          ),
+          if (moving)
+            TextButton(onPressed: onCancelMove, child: const Text('Cancel')),
+        ],
+      ),
+    );
+  }
+}
+
+class _ListHeader extends StatelessWidget {
+  const _ListHeader({required this.count, required this.onAddHere});
+  final int count;
+  final VoidCallback? onAddHere;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              count == 0 ? 'Stops' : 'Stops ($count)',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          if (onAddHere != null)
+            FilledButton.tonalIcon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                textStyle: const TextStyle(fontSize: 14),
+              ),
+              onPressed: onAddHere,
+              icon: const Icon(Icons.my_location, size: 18),
+              label: const Text('Add stop where I am'),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -301,16 +377,22 @@ class _StopFormState extends State<_StopForm> {
               textCapitalization: TextCapitalization.words,
             ),
             const SizedBox(height: 12),
-            DropdownButtonFormField<StopCategory>(
-              initialValue: _stop.category,
-              decoration: const InputDecoration(labelText: 'Type'),
-              items: [
+            Text('Type', style: theme.textTheme.labelLarge),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              children: [
                 for (final c in StopCategory.values)
-                  DropdownMenuItem(value: c, child: Text(c.label)),
+                  ChoiceChip(
+                    label: Text(c.label),
+                    selected: _stop.category == c,
+                    onSelected: (_) =>
+                        setState(() => _stop = _stop.copyWith(category: c)),
+                  ),
               ],
-              onChanged: (c) =>
-                  setState(() => _stop = _stop.copyWith(category: c)),
             ),
+            const SizedBox(height: 4),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Mandatory stop'),
@@ -330,22 +412,26 @@ class _StopFormState extends State<_StopForm> {
               ),
             ),
             if (_stop.notificationEnabled)
-              DropdownButtonFormField<double>(
-                initialValue:
-                    _alertDistances.contains(_stop.notificationRadiusMeters)
-                    ? _stop.notificationRadiusMeters
-                    : 1000,
-                decoration: const InputDecoration(labelText: 'Alert distance'),
-                items: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
                   for (final d in _alertDistances)
-                    DropdownMenuItem(
-                      value: d,
-                      child: Text('${Formatters.distance(d)} before'),
+                    ChoiceChip(
+                      label: Text('${Formatters.distance(d)} before'),
+                      selected:
+                          (_alertDistances.contains(
+                                _stop.notificationRadiusMeters,
+                              )
+                              ? _stop.notificationRadiusMeters
+                              : 1000) ==
+                          d,
+                      onSelected: (_) => setState(
+                        () =>
+                            _stop = _stop.copyWith(notificationRadiusMeters: d),
+                      ),
                     ),
                 ],
-                onChanged: (d) => setState(
-                  () => _stop = _stop.copyWith(notificationRadiusMeters: d),
-                ),
               ),
             const SizedBox(height: 16),
             Row(
